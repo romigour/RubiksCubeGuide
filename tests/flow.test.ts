@@ -149,3 +149,24 @@ test('une action sans objet ne change rien', () => {
   for (const a of [next, { t: 'pick', id: 'inconnu' }, { t: 'undo' }, { t: 'keepGoing' }, { t: 'no' }] as Action[])
     expect(run(s, a).view).toEqual(s.view as View);
 });
+
+test('revoir ou passer l’introduction ne touche pas à la partie en cours', () => {
+  const moving = run(at(3), next, pick('dot'), next);
+  const intro = run(moving, { t: 'home' }, { t: 'intro' });
+  for (const s of [run(intro, ...times(3, next)), run(intro, { t: 'skip' })]) {
+    expect(s.view).toEqual({ v: 'home' });
+    expect(run(s, { t: 'resume' }).view).toEqual(moving.view);
+  }
+  const firstTime = run(initial, { t: 'start' }, { t: 'skip' });
+  expect(firstTime.view).toEqual({ v: 'goal', step: 0, part: 0 });
+  expect(firstTime.introSeen).toBe(true);
+});
+
+test('jeter un œil à une étape depuis l’accueil garde la partie en cours, y travailler la remplace', () => {
+  const moving = run(at(3), next, pick('dot'), next);
+  const looking = run(moving, { t: 'home' }, { t: 'goTo', step: 5, part: 0 });
+  expect(looking.view).toMatchObject({ v: 'goal', step: 5 });
+  expect(run(looking, { t: 'back' }, { t: 'resume' }).view).toEqual(moving.view);
+  expect(run(looking, next).resume).toMatchObject({ v: 'cases', step: 5 });
+  expect(run(moving, { t: 'lost' }, { t: 'goTo', step: 5, part: 0 }).resume).toMatchObject({ v: 'goal', step: 5 });
+});

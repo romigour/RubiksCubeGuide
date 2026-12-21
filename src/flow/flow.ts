@@ -55,6 +55,7 @@ export type Action =
         | 'notFinished'
         | 'home'
         | 'intro'
+        | 'skip'
         | 'back';
     }
   | { t: 'pick'; id: string }
@@ -89,7 +90,8 @@ export function canUndo(view: View): boolean {
 
 export const canGoBack = (state: AppState): boolean => state.view.v !== 'home';
 
-const isWork = (view: View): boolean => 'step' in view;
+/** Vrai sur les écrans où l'on travaille son cube, ceux que l'on peut reprendre. */
+export const isWork = (view: View): boolean => 'step' in view;
 const spotOf = ({ step, part }: Spot): Spot => ({ step, part });
 
 /** Ce qui précède le choix d'un cas : la préparation si la partie en a une. */
@@ -119,8 +121,6 @@ function nextMove(guide: Guide, view: MoveView): View {
 
 function next(guide: Guide, view: View): View {
   switch (view.v) {
-    case 'intro':
-      return view.page + 1 < INTRO_PAGES ? { v: 'intro', page: view.page + 1 } : FIRST_GOAL;
     case 'goal':
       return partOf(guide, view).corners ? { v: 'grip', ...spotOf(view) } : lookAgain(guide, view);
     case 'grip':
@@ -186,6 +186,9 @@ function back(guide: Guide, view: View): View {
   }
 }
 
+/** La première fois, l'introduction mène au guide ; relue plus tard, elle ramène à l'accueil. */
+const afterIntro = (state: AppState): View => (state.introSeen ? { v: 'home' } : FIRST_GOAL);
+
 const withoutOverlay = (view: View): View => (view.v === 'lost' || view.v === 'none' ? view.from : view);
 
 function nextView(guide: Guide, state: AppState, action: Action): View {
@@ -198,7 +201,10 @@ function nextView(guide: Guide, state: AppState, action: Action): View {
     case 'resume':
       return state.resume ?? view;
     case 'next':
-      return next(guide, view);
+      if (view.v !== 'intro') return next(guide, view);
+      return view.page + 1 < INTRO_PAGES ? { v: 'intro', page: view.page + 1 } : afterIntro(state);
+    case 'skip':
+      return view.v === 'intro' ? afterIntro(state) : view;
     case 'pick':
       return pick(guide, view, action.id);
     case 'no':
@@ -226,9 +232,12 @@ function nextView(guide: Guide, state: AppState, action: Action): View {
 
 export function reduce(guide: Guide, state: AppState, action: Action): AppState {
   const view = nextView(guide, state, action);
+  // ouvrir une étape depuis l'accueil, c'est d'abord regarder : la partie en cours reste reprenable
+  const looking = action.t === 'goTo' && state.view.v === 'home' && state.resume !== null;
+  const over = view.v === 'finished' || view.v === 'broken';
   return {
     view,
-    resume: isWork(view) ? view : view.v === 'finished' || view.v === 'broken' ? null : state.resume,
+    resume: isWork(view) && !looking ? view : over ? null : state.resume,
     justResumed: action.t === 'resume' && isWork(view),
     introSeen: state.introSeen || (state.view.v === 'intro' && isWork(view)),
     brokenOnce: action.t === 'restart' ? false : state.brokenOnce || view.v === 'broken',

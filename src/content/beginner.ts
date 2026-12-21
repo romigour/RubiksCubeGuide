@@ -62,13 +62,13 @@ const petalFloor = formula('petal-floor', 'F2');
 const petalFront = formula('petal-front', "F' U' R U");
 const petalTop = formula('petal-top', "F U' R U");
 const drop = formula('drop', 'F2');
-const elevator = formula('elevator', "R U R' U'", 'Astuce : dis « monte, tourne, descends, tourne » à voix haute, ça aide à retenir.');
+const elevator = formula('elevator', "R U R' U'", 'Astuce : dis « monte, tourne, descends, tourne » à voix haute, ça aide à retenir.');
 const slideRight = formula('slide-right', "U R U' R' U' F' U F");
 const slideLeft = formula('slide-left', "U' L' U L U F U' F'", undefined, 'left');
 const yellow = formula('yellow', "F R U R' U' F'", 'Astuce : la face avant ouvre la formule, et c’est elle qui la referme.');
 const align = formula('align', "R U R' U R U2 R' U");
 const swap = formula('swap', "U R U' L' U R' U' L");
-const twist = formula('twist', "R' D' R D", 'Astuce : la face droite et le dessous jouent chacun leur tour.');
+const twist = formula('twist', "R' D' R D", 'Astuce : la face droite et le dessous jouent chacun leur tour.');
 
 /* ---------- Cas ---------- */
 
@@ -102,7 +102,7 @@ export const beginner: Guide = {
           ground: 'white',
           goal: {
             text: [
-              'On commence par une fleur : quatre pétales blancs autour du centre jaune.',
+              'On commence par une fleur : quatre pétales blancs autour du centre jaune.',
               'Ne regarde que les bords, les pièces qui ont deux couleurs.',
             ],
             state: daisy,
@@ -112,7 +112,7 @@ export const beginner: Guide = {
           look: 'right',
           free: ['pivot', 'top'],
           cases: [
-            done('Quatre pétales !', daisy),
+            done('Quatre pétales !', daisy),
             act('middle-right', 'Au milieu, à droite', paint(CENTERS, { 'FR.F': 'W' }), petalRight, {
               when: free('UR.U'),
               place: ['Garde ce blanc devant toi.', 'Tourne le dessus pour qu’il n’y ait pas de pétale à droite.'],
@@ -122,6 +122,7 @@ export const beginner: Guide = {
               place: ['Garde ce blanc devant toi.', 'Tourne le dessus pour qu’il n’y ait pas de pétale à gauche.'],
             }),
             act('bottom-down', 'En bas, blanc vers le sol', paint(CENTERS, { 'DF.D': 'W' }), petalFloor, {
+              look: 'below',
               when: free('UF.U'),
               place: ['Garde cette pièce devant toi.', 'Tourne le dessus pour qu’il n’y ait pas de pétale devant.'],
             }),
@@ -154,7 +155,7 @@ export const beginner: Guide = {
             state: before(keep('DF'), drop),
             look: 'right',
           },
-          question: 'Où en es-tu ?',
+          question: 'Où en es-tu ?',
           look: 'right',
           free: ['pivot', 'top'],
           cases: [
@@ -162,7 +163,7 @@ export const beginner: Guide = {
             done('Il n’y a plus de pétale', cross),
           ],
           check: {
-            text: 'Regarde sous ton cube : la croix est blanche, et chaque branche a la couleur du centre à côté d’elle.',
+            text: 'Regarde sous ton cube : la croix est blanche, et chaque branche a la couleur du centre à côté d’elle.',
             state: cross,
             look: 'below',
           },
@@ -190,7 +191,7 @@ export const beginner: Guide = {
             state: before(keep(...CROSS, 'DFR'), elevator, 3),
             look: 'right',
           },
-          question: 'Où est le blanc de ce coin ?',
+          question: 'Où est le blanc de ce coin ?',
           look: 'right',
           free: ['pivot', 'top'],
           cases: [
@@ -233,7 +234,7 @@ export const beginner: Guide = {
             state: before(keep(...FLOOR1, 'FR'), slideRight),
             look: 'right',
           },
-          question: 'Regarde sa couleur du dessus. De quel côté doit-il aller ?',
+          question: 'Regarde sa couleur du dessus. De quel côté doit-il aller ?',
           look: 'right',
           free: ['pivot', 'top'],
           cases: [
@@ -277,7 +278,7 @@ export const beginner: Guide = {
             act('line', 'Une ligne', paint(floor2, { 'UL.U': 'Y', 'UR.U': 'Y', 'UF.F': 'Y', 'UB.B': 'Y' }), yellow, {
               place: ['Tiens la ligne à l’horizontale, de gauche à droite.'],
             }),
-            done('La croix !', yellowCross),
+            done('La croix !', yellowCross),
           ],
           check: { text: 'Une croix jaune est bien visible sur le dessus.', state: yellowCross, look: 'top' },
           impossible: 'Si tu vois une seule branche jaune, ou trois, une pièce a été remontée à l’envers.',
@@ -298,8 +299,10 @@ export const beginner: Guide = {
           },
           prepare: {
             text: ['Tourne le dessus jusqu’à ce qu’au moins deux branches touchent leur couleur.', 'C’est toujours possible.'],
+            state: before(aligned, align),
+            look: 'topSides',
           },
-          question: 'Quelles branches touchent leur couleur ?',
+          question: 'Quelles branches touchent leur couleur ?',
           look: 'topSides',
           free: ['pivot', 'top'],
           cases: [
@@ -327,11 +330,11 @@ export const beginner: Guide = {
           title: 'Placer les coins jaunes',
           ground: 'yellow',
           goal: {
-            text: ['On amène chaque coin du haut à sa place, entre les faces de ses couleurs.', 'Peu importe s’il est mal tourné : on s’en occupe juste après.'],
+            text: ['On amène chaque coin du haut à sa place, entre les faces de ses couleurs.', 'Peu importe s’il est mal tourné : on s’en occupe juste après.'],
             state: placed,
             look: 'right',
           },
-          question: 'Combien de coins sont déjà à leur place ? Un coin est à sa place si ses trois couleurs sont celles des trois faces qu’il touche.',
+          question: 'Combien de coins sont déjà à leur place ? Un coin est à sa place si ses trois couleurs sont celles des trois faces qu’il touche.',
           look: 'topSides',
           free: ['pivot'],
           cases: [
@@ -359,11 +362,11 @@ export const beginner: Guide = {
           title: 'Tourner les coins jaunes',
           ground: 'yellow',
           goal: {
-            text: ['Dernière étape : on tourne les quatre coins pour finir le cube.', 'On s’occupe toujours du coin devant à droite.'],
+            text: ['Dernière étape : on tourne les quatre coins pour finir le cube.', 'On s’occupe toujours du coin devant à droite.'],
             state: SOLVED,
             look: 'right',
           },
-          question: 'Où est le jaune du coin devant à droite ?',
+          question: 'Où est le jaune du coin devant à droite ?',
           look: 'right',
           free: [],
           cases: [
@@ -395,6 +398,6 @@ export const beginner: Guide = {
     { id: 'yellow-cross', label: 'La croix jaune', step: 4, part: 0, picture: { state: yellowCross, look: 'right' } },
     { id: 'aligned', label: 'La croix jaune alignée', step: 5, part: 0, picture: { state: aligned, look: 'right' } },
     { id: 'placed', label: 'Les coins du haut à leur place', step: 6, part: 0, picture: { state: placed, look: 'right' } },
-    { id: 'finished', label: 'Tout est fini !', step: 'finished', part: 0, picture: { state: SOLVED, look: 'right' } },
+    { id: 'finished', label: 'Tout est fini !', step: 'finished', part: 0, picture: { state: SOLVED, look: 'right' } },
   ],
 };

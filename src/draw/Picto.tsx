@@ -40,24 +40,27 @@ export function Picto({ move, status }: { move: Move; status: Status }) {
   );
 }
 
-const lower = (text: string) => text[0]!.toLowerCase() + text.slice(1);
+export const lower = (text: string) => text[0]!.toLowerCase() + text.slice(1);
 
 interface StripProps {
   moves: readonly Move[];
   /** Rang du mouvement en cours. */
   now: number;
+  /** Rang du mouvement montré, s'il n'est pas celui en cours. */
+  shown?: number;
   onShow: (rank: number) => void;
 }
 
-export function FormulaStrip({ moves, now, onShow }: StripProps) {
+export function FormulaStrip({ moves, now, shown = now, onShow }: StripProps) {
   return (
     <div class="strip" style={{ '--columns': String(moves.length > 6 ? 4 : moves.length) }}>
       {moves.map((move, i) => (
         <button
           key={i}
           type="button"
-          aria-label={`Revoir le mouvement ${i + 1} : ${lower(sentence(move))}`}
+          aria-label={`Revoir le mouvement ${i + 1} : ${lower(sentence(move))}`}
           aria-current={i === now ? 'step' : undefined}
+          class={i === shown && i !== now ? 'shown' : undefined}
           onClick={() => onShow(i)}
         >
           <Picto move={move} status={i < now ? 'done' : i === now ? 'now' : 'todo'} />

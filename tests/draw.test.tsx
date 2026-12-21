@@ -61,7 +61,7 @@ test('la formule tient sur une rangée jusqu’à six, puis sur des rangées de 
 test('chaque pictogramme se nomme et se touche', () => {
   const onShow = vi.fn();
   render(<FormulaStrip moves={parse("F R U R' U' F'")} now={1} onShow={onShow} />);
-  const button = screen.getByRole('button', { name: 'Revoir le mouvement 2 : monte la face droite d’un quart de tour' });
+  const button = screen.getByRole('button', { name: 'Revoir le mouvement 2 : monte la face droite d’un quart de tour' });
   expect(button.getAttribute('aria-current')).toBe('step');
   fireEvent.click(screen.getByRole('button', { name: /mouvement 4/ }));
   expect(onShow).toHaveBeenCalledWith(3);

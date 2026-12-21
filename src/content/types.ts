@@ -20,6 +20,8 @@ export interface Case {
   hint?: string;
   /** Le cube tenu comme demandé, juste avant la formule. Sert au dessin, à la reconnaissance et à l'animation. */
   state: Cube;
+  /** Façon de le dessiner, si celle de la partie ne montre pas l'essentiel. */
+  look?: Look;
   /** Condition que l'état ne sait pas exprimer. Reçoit un cube aux couleurs normalisées. */
   when?: (cube: Cube) => boolean;
   /** Comment tenir le cube avant de jouer. Absent : on passe directement au mouvement. */
@@ -41,7 +43,7 @@ export interface Part {
   title: string;
   ground: 'white' | 'green' | 'yellow';
   goal: { text: readonly string[] } & Picture;
-  prepare?: { text: readonly string[] } & Partial<Picture>;
+  prepare?: { text: readonly string[] } & Picture;
   question: string;
   look: Look;
   cases: readonly Case[];
