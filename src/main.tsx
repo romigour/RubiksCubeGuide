@@ -4,6 +4,7 @@ import '@fontsource/fredoka/latin-600.css';
 import { render } from 'preact';
 import { App } from './app';
 import { beginner } from './content/beginner';
+import { load, save } from './flow/storage';
 import './styles.css';
 
-render(<App guide={beginner} />, document.getElementById('app')!);
+render(<App guide={beginner} initialState={load(beginner)} onState={save} />, document.getElementById('app')!);

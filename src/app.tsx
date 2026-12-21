@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Guide } from './content/types';
-import { type Action, type AppState, initial, reduce } from './flow/flow';
+import { useBackButton } from './device/backButton';
+import { useWakeLock } from './device/wakeLock';
+import { type Action, type AppState, canGoBack, initial, reduce } from './flow/flow';
 import { Cases } from './screens/Cases';
 import { Explain } from './screens/Explain';
 import { Broken, Finished } from './screens/Finished';
@@ -12,6 +14,9 @@ import { MoveScreen } from './screens/MoveScreen';
 
 /** Deux appuis plus rapprochés que ça n'en font qu'un : sinon un mouvement sauterait sans que l'élève le voie. */
 const DOUBLE_TAP = 350;
+
+/** Les écrans où le téléphone peut s'éteindre : on n'y a pas les mains prises. */
+const RESTING = ['home', 'intro', 'finished'];
 
 function Screen({ guide, state, dispatch }: { guide: Guide; state: AppState; dispatch: Dispatch }) {
   const { view } = state;
@@ -65,6 +70,8 @@ export function App({ guide, initialState = initial, onState }: Props) {
   );
 
   useEffect(() => onState?.(state), [state]);
+  useBackButton(canGoBack(state), () => dispatch({ t: 'back' }));
+  useWakeLock(!RESTING.includes(state.view.v));
   useEffect(() => {
     if (arrived.current) {
       window.scrollTo(0, 0);
