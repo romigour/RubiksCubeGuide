@@ -126,10 +126,10 @@ function Volume({ cube, look }: { cube: Cube; look: 'right' | 'left' | 'below' }
           <polygon
             key={i}
             data-sticker
-            points={points(square(center, normal, 0.36))}
+            points={points(square(center, normal, 0.385))}
             fill={color}
             stroke={color}
-            stroke-width={5}
+            stroke-width={3}
             stroke-linejoin="round"
           />
         );

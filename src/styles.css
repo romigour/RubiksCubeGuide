@@ -182,6 +182,7 @@ h2 {
 }
 .actions.under {
   margin: 0;
+  padding-top: 14px;
   padding-left: 20px;
   padding-right: 20px;
 }
@@ -234,6 +235,7 @@ h2 {
   line-height: 1.15;
   font-weight: 600;
   min-height: 2.3em;
+  text-wrap: balance;
 }
 
 /* Formule */

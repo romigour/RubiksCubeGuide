@@ -10,7 +10,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:build": "npm run build && vitest run --config vitest.build.ts"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.3.1",
