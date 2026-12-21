@@ -29,7 +29,7 @@ function sheetFor(part: Part, view: Props['view']): Sheet {
       return {
         title: 'Prends ton cube en main',
         text: part.corners!.grip,
-        notes: part.corners!.warnings,
+        notes: part.corners!.warnings.grip,
         picture: { state: cornerState(part, []), look: 'right' },
         button: 'Je le tiens bien',
       };
@@ -72,6 +72,11 @@ export function Explain({ guide, view, dispatch }: Props) {
           {view.v === 'check' && (
             <button type="button" class="second" onClick={() => dispatch({ t: 'no' })}>
               Pas tout à fait
+            </button>
+          )}
+          {view.v === 'prepare' && part.prepare!.search && (
+            <button type="button" class="second" onClick={() => dispatch({ t: 'next' })}>
+              Je n’en trouve pas
             </button>
           )}
           <Main label={button} onClick={() => dispatch({ t: 'next' })} />

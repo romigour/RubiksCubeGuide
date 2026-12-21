@@ -1,19 +1,20 @@
 // Un mouvement à la fois : le cube animé, la formule en pictogrammes, une phrase, un gros bouton.
 import { useState } from 'preact/hooks';
-import { sentence } from '../content/phrases';
+import { lower, sentence } from '../content/phrases';
 import type { Guide } from '../content/types';
 import { CubeStage } from '../cube3d/CubeStage';
-import { FormulaStrip, lower } from '../draw/Picto';
+import { FormulaStrip } from '../draw/Picto';
 import { type Move, applyMoves, invert } from '../engine/cube';
 import { cubeFor } from '../flow/cubeFor';
 import { CORNERS, type MoveView, caseOf, movesOf, partOf } from '../flow/flow';
-import { type Dispatch, Frame, Main, Title } from './Frame';
+import { type Dispatch, Frame, LastMove, Main, Title } from './Frame';
 
 /** Le dernier mouvement que l'élève a joué avant cet écran, s'il y en a un dans cette formule. */
 function lastDone(guide: Guide, view: MoveView): Move | undefined {
   if (view.index > 0) return movesOf(guide, view)[view.index - 1];
   const formula = caseOf(guide, view).formula?.moves;
-  return view.rep > 0 || view.topTurn ? formula?.at(-1) : undefined;
+  if (formula && (view.rep > 0 || view.topTurn)) return formula.at(-1);
+  return view.turns.length > 1 ? 'U' : undefined; // étape 7 : le quart de tour qui a amené ce coin
 }
 
 /** Ce qui s'affiche au-dessus et à droite des pictogrammes. */
@@ -34,9 +35,11 @@ interface Props {
   view: MoveView;
   justResumed: boolean;
   dispatch: Dispatch;
+  /** Protège des doubles appuis un bouton qui laisse sa place à « C'est fait ! ». */
+  once: (run: () => void) => void;
 }
 
-export function MoveScreen({ guide, view, justResumed, dispatch }: Props) {
+export function MoveScreen({ guide, view, justResumed, dispatch, once }: Props) {
   const [replay, setReplay] = useState(0);
   // un pictogramme touché ne vaut que pour l'écran où il l'a été
   const [peek, setPeek] = useState<{ view: MoveView; rank: number } | null>(null);
@@ -55,7 +58,7 @@ export function MoveScreen({ guide, view, justResumed, dispatch }: Props) {
   const text = sentence(move);
   const { bar, name, count } = headings(guide, view, moves.length);
   const last = lastDone(guide, view);
-  const warning = part.corners?.warnings[view.topTurn ? 1 : 0];
+  const warning = part.corners?.warnings[view.topTurn ? 'topTurn' : 'formula'];
 
   const show = (to: number) => (to === rank ? setReplay((n) => n + 1) : setPeek({ view, rank: to }));
 
@@ -75,7 +78,7 @@ export function MoveScreen({ guide, view, justResumed, dispatch }: Props) {
         </div>
         <FormulaStrip moves={moves} now={now} shown={rank} onShow={show} />
         <Title>{text}</Title>
-        {justResumed && !undoing && last && <p class="tip">Dernier mouvement fait : {lower(sentence(last))}.</p>}
+        {justResumed && !undoing && last && <LastMove move={last} />}
         {warning && <p class="tip warning">{warning}</p>}
         {!justResumed && !undoing && !view.topTurn && moves.length <= 6 && formula?.tip && <p class="tip extra">{formula.tip}</p>}
         <div class="actions">
@@ -86,7 +89,7 @@ export function MoveScreen({ guide, view, justResumed, dispatch }: Props) {
             </svg>
           </button>
           {peeking ? (
-            <Main label="Revenir au mouvement en cours" onClick={() => setPeek(null)} />
+            <Main label="Revenir au mouvement en cours" onClick={() => once(() => setPeek(null))} />
           ) : (
             <Main label="C’est fait !" onClick={() => dispatch({ t: 'next' })} />
           )}

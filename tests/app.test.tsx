@@ -128,20 +128,23 @@ test('à la reprise, le dernier mouvement fait est rappelé', () => {
 
 test('étape 7 : le rang du coin et les avertissements restent visibles', () => {
   open(after({ t: 'goTo', step: 6, part: 0 }, { t: 'next' }));
-  const normal = 'Le bas de ton cube va sembler se défaire, c’est normal.';
-  const still = 'Ne fais tourner que le dessus, garde le cube dans la même position.';
+  const normal = /Le bas .* se défaire, c’est normal/;
+  const still = /garde (le cube dans la même position|la même face devant toi)/i;
   expect(screen.getByText(normal)).toBeTruthy();
-  expect(screen.getByText(still)).toBeTruthy();
+  expect(screen.getByText(/Entre deux coins, ne fais tourner que le dessus/)).toBeTruthy();
   tap('Je le tiens bien');
   expect(heading()).toBe('Coin 1 sur 4');
+  expect(screen.getByText(still)).toBeTruthy();
   tap(/À droite/);
   expect(screen.getByText('Coin 1 sur 4')).toBeTruthy();
   expect(screen.getByText(/fois 1 sur 2/)).toBeTruthy();
   expect(screen.getByText(normal)).toBeTruthy();
+  expect(screen.getByText(still)).toBeTruthy();
   for (let i = 0; i < 8; i++) tap('C’est fait !');
   expect(screen.getByText(still)).toBeTruthy();
   tap('C’est fait !');
   expect(heading()).toBe('Coin 2 sur 4');
+  expect(screen.getByText(still)).toBeTruthy();
 });
 
 test('un cube mal remonté est expliqué derrière « Aucun de ces dessins », aux étapes 4 et 6 seulement', () => {
@@ -170,6 +173,53 @@ test('marguerite : chaque dessin montre au moins une case blanche', () => {
   const cards = [...document.querySelectorAll('.card')];
   expect(cards).toHaveLength(6);
   for (const card of cards) expect(card.querySelectorAll(`[data-sticker][fill="${STICKER.W}"]`).length, card.textContent!).toBeGreaterThan(0);
+});
+
+test('« Prépare » : quand il n’y a plus de pièce à chercher, un bouton le dit et mène aux cas', () => {
+  for (const [step, part] of [[0, 1], [1, 0], [2, 0]] as const) {
+    open(after({ t: 'goTo', step, part }, { t: 'next' }));
+    expect(heading()).toBe('Prépare ton cube');
+    tap('Je n’en trouve pas');
+    expect(document.querySelector('.cards')).toBeTruthy();
+    cleanup();
+  }
+  open(after({ t: 'goTo', step: 4, part: 0 }, { t: 'next' }));
+  expect(screen.queryByRole('button', { name: 'Je n’en trouve pas' })).toBeNull();
+});
+
+test('les cases à ignorer sont dites grises, jamais « claires » : le blanc compte', () => {
+  open(after({ t: 'goTo', step: 0, part: 0 }, { t: 'next' }));
+  expect(screen.getByText('Les cases grises ne comptent pas.')).toBeTruthy();
+  expect(document.body.textContent).not.toContain('cases claires');
+});
+
+test('double appui sur « Revenir au mouvement en cours » : aucun mouvement ne saute', () => {
+  open(after(...step4, { t: 'pick', id: 'dot' }));
+  tap(/mouvement 4/);
+  tap('Revenir au mouvement en cours');
+  now += 150;
+  fireEvent.click(screen.getByRole('button', { name: 'C’est fait !' }));
+  expect(screen.getByText('1 sur 6')).toBeTruthy();
+});
+
+test('depuis « Perdu ? », on peut rejoindre l’accueil sans perdre sa place', () => {
+  const app = open(after(...step4, { t: 'pick', id: 'dot' }, { t: 'next' }));
+  tap('Perdu ?');
+  tap('Aller à l’accueil');
+  expect(app.view()).toEqual({ v: 'home' });
+  tap('Reprendre à l’étape 4');
+  expect(screen.getByText('2 sur 6')).toBeTruthy();
+});
+
+test('étape 7 : à la reprise entre deux coins, le quart de tour du dessus est rappelé', () => {
+  const second = after({ t: 'goTo', step: 6, part: 0 }, { t: 'next' }, { t: 'next' }, { t: 'pick', id: 'top' }, { t: 'next' });
+  const reminder = 'Dernier mouvement fait : tourne le dessus d’un quart de tour vers la gauche.';
+  for (const state of [second, reduce(beginner, second, { t: 'pick', id: 'right' }), reduce(beginner, second, { t: 'pick', id: 'top' })]) {
+    open(reduce(beginner, state, { t: 'home' }));
+    tap('Reprendre à l’étape 7');
+    expect(screen.getByText(reminder)).toBeTruthy();
+    cleanup();
+  }
 });
 
 /** Au moins une fois chaque écran, et chaque cas de chaque partie. */

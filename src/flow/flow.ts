@@ -172,6 +172,9 @@ function back(guide: Guide, view: View): View {
     case 'check':
       return { v: 'cases', ...spotOf(view), turns: [] };
     case 'move':
+      // coin déjà bon : rien n'a encore bougé, un appui par erreur doit pouvoir se rattraper
+      if (view.topTurn && caseOf(guide, view).times === 0)
+        return { v: 'cases', ...spotOf(view), turns: view.turns.slice(0, -1) };
       if (view.index > 0 || view.rep > 0 || view.topTurn) return { v: 'lost', from: view };
       return caseOf(guide, view).place
         ? { v: 'place', ...spotOf(view), caseId: view.caseId }
@@ -187,7 +190,7 @@ function back(guide: Guide, view: View): View {
 }
 
 /** La première fois, l'introduction mène au guide ; relue plus tard, elle ramène à l'accueil. */
-const afterIntro = (state: AppState): View => (state.introSeen ? { v: 'home' } : FIRST_GOAL);
+const afterIntro = (state: AppState): View => (state.introSeen || state.resume ? { v: 'home' } : FIRST_GOAL);
 
 const withoutOverlay = (view: View): View => (view.v === 'lost' || view.v === 'none' ? view.from : view);
 
@@ -232,14 +235,20 @@ function nextView(guide: Guide, state: AppState, action: Action): View {
 
 export function reduce(guide: Guide, state: AppState, action: Action): AppState {
   const view = nextView(guide, state, action);
-  // ouvrir une étape depuis l'accueil, c'est d'abord regarder : la partie en cours reste reprenable
-  const looking = action.t === 'goTo' && state.view.v === 'home' && state.resume !== null;
-  const over = view.v === 'finished' || view.v === 'broken';
+  const { resume } = state;
+  // Arriver sur le but d'une étape, c'est d'abord regarder : la position en cours reste reprenable. Au milieu d'une
+  // formule elle est irremplaçable, elle ne cède la place que si l'élève avance ou recommence.
+  const advancing = action.t === 'next' || action.t === 'restart';
+  const looking = view.v === 'goal' && resume !== null && !advancing;
   return {
     view,
-    resume: isWork(view) && !looking ? view : over ? null : state.resume,
+    resume: isWork(view) && !looking ? view : view.v === 'finished' && advancing ? null : resume,
     justResumed: action.t === 'resume' && isWork(view),
-    introSeen: state.introSeen || (state.view.v === 'intro' && isWork(view)),
-    brokenOnce: action.t === 'restart' ? false : state.brokenOnce || view.v === 'broken',
+    introSeen: state.introSeen || (state.view.v === 'intro' && view.v !== 'intro' && action.t !== 'back'),
+    // compte un essai complet de plus, pas un simple passage sur l'écran « pas fini »
+    brokenOnce:
+      action.t === 'restart' || action.t === 'start'
+        ? false
+        : state.brokenOnce || (state.view.v === 'broken' && action.t === 'next'),
   };
 }

@@ -168,5 +168,53 @@ test('jeter un œil à une étape depuis l’accueil garde la partie en cours, y
   expect(looking.view).toMatchObject({ v: 'goal', step: 5 });
   expect(run(looking, { t: 'back' }, { t: 'resume' }).view).toEqual(moving.view);
   expect(run(looking, next).resume).toMatchObject({ v: 'cases', step: 5 });
-  expect(run(moving, { t: 'lost' }, { t: 'goTo', step: 5, part: 0 }).resume).toMatchObject({ v: 'goal', step: 5 });
+});
+
+test('étape 7 : un appui par erreur sur « Sur le dessus » se rattrape avec Retour', () => {
+  const back: Action = { t: 'back' };
+  const first = run(at(6), next, next);
+  expect(run(first, pick('top'), back).view).toEqual(first.view);
+  const second = run(first, pick('top'), next);
+  expect(run(second, pick('top'), back).view).toEqual(second.view);
+  // après une vraie formule, le cube a bougé : Retour prévient
+  expect(run(first, pick('right'), ...times(8, next), back).view.v).toBe('lost');
+});
+
+test('regarder ailleurs n’efface jamais la position au milieu d’une formule', () => {
+  const back: Action = { t: 'back' };
+  const lost: Action = { t: 'lost' };
+  const moving = run(at(3), next, pick('dot'), next);
+  const look: Action = { t: 'goTo', step: 5, part: 0 };
+  const fromHome = run(moving, { t: 'home' }, look);
+  const paths = {
+    'accueil, étape, Perdu, Reprendre': run(fromHome, lost, { t: 'keepGoing' }, back),
+    'accueil, étape, Perdu, Retour': run(fromHome, lost, back, back),
+    'Perdu, dessin, Retour': run(moving, lost, look, back),
+    'Perdu, « Tout est fini », Retour': run(moving, lost, { t: 'goTo', step: 'finished', part: 0 }, back),
+    'première fois par « J’ai déjà commencé », puis les bases': run({ ...moving, introSeen: false }, { t: 'home' }, { t: 'intro' }, { t: 'skip' }),
+  };
+  for (const [path, state] of Object.entries(paths)) {
+    expect(state.view, path).toEqual({ v: 'home' });
+    expect(run(state, { t: 'resume' }).view, path).toEqual(moving.view);
+  }
+  // dès qu'on se met au travail, la nouvelle position compte
+  expect(run(moving, lost, look, next).resume).toMatchObject({ v: 'cases', step: 5 });
+});
+
+test('un cube fini en suivant le guide ne laisse rien à reprendre', () => {
+  const done = run(at(6), next, next, ...Array(4).fill([pick('top'), next]).flat());
+  expect(done.view).toEqual({ v: 'finished' });
+  expect(done.resume).toBeNull();
+});
+
+test('le conseil de démonter le cube attend un deuxième essai complet', () => {
+  const back: Action = { t: 'back' };
+  const notFinished: Action = { t: 'notFinished' };
+  const finished = run(at(0), { t: 'goTo', step: 'finished', part: 0 });
+  // revenir en arrière puis retoucher le bouton n'est pas un nouvel essai
+  expect(run(finished, notFinished, back, notFinished).view).toEqual({ v: 'broken', again: false });
+  // un nouveau départ depuis l'accueil remet le compteur à zéro
+  const retried = run(finished, notFinished, next);
+  expect(retried.brokenOnce).toBe(true);
+  expect(run({ ...retried, resume: null }, { t: 'home' }, { t: 'start' }).brokenOnce).toBe(false);
 });

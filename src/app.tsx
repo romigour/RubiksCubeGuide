@@ -18,7 +18,14 @@ const DOUBLE_TAP = 350;
 /** Les écrans où le téléphone peut s'éteindre : on n'y a pas les mains prises. */
 const RESTING = ['home', 'intro', 'finished'];
 
-function Screen({ guide, state, dispatch }: { guide: Guide; state: AppState; dispatch: Dispatch }) {
+interface ScreenProps {
+  guide: Guide;
+  state: AppState;
+  dispatch: Dispatch;
+  once: (run: () => void) => void;
+}
+
+function Screen({ guide, state, dispatch, once }: ScreenProps) {
   const { view } = state;
   switch (view.v) {
     case 'home':
@@ -32,10 +39,10 @@ function Screen({ guide, state, dispatch }: { guide: Guide; state: AppState; dis
     case 'check':
       return <Explain guide={guide} view={view} dispatch={dispatch} />;
     case 'cases':
-      return <Cases guide={guide} view={view} dispatch={dispatch} />;
+      return <Cases guide={guide} view={view} justResumed={state.justResumed} dispatch={dispatch} />;
     case 'move':
     case 'undo':
-      return <MoveScreen guide={guide} view={view} justResumed={state.justResumed} dispatch={dispatch} />;
+      return <MoveScreen guide={guide} view={view} justResumed={state.justResumed} dispatch={dispatch} once={once} />;
     case 'lost':
       return <Lost guide={guide} view={view} dispatch={dispatch} />;
     case 'none':
@@ -59,15 +66,13 @@ export function App({ guide, initialState = initial, onState }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const arrived = useRef(false);
 
-  const dispatch = useCallback(
-    (action: Action) => {
-      const now = performance.now();
-      if (now - lastTap.current < DOUBLE_TAP) return;
-      lastTap.current = now;
-      setState((s) => reduce(guide, s, action));
-    },
-    [guide],
-  );
+  const once = useCallback((run: () => void) => {
+    const now = performance.now();
+    if (now - lastTap.current < DOUBLE_TAP) return;
+    lastTap.current = now;
+    run();
+  }, []);
+  const dispatch = useCallback((action: Action) => once(() => setState((s) => reduce(guide, s, action))), [guide]);
 
   useEffect(() => onState?.(state), [state]);
   useBackButton(canGoBack(state), () => dispatch({ t: 'back' }));
@@ -82,7 +87,7 @@ export function App({ guide, initialState = initial, onState }: Props) {
 
   return (
     <div ref={root}>
-      <Screen guide={guide} state={state} dispatch={dispatch} />
+      <Screen guide={guide} state={state} dispatch={dispatch} once={once} />
     </div>
   );
 }

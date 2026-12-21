@@ -26,3 +26,6 @@ export function sentence(move: Move): string {
   if (!text) throw new Error(`Aucune phrase pour ${move}`);
   return text;
 }
+
+/** La même phrase, pour la glisser au milieu d'une autre. */
+export const lower = (text: string) => text[0]!.toLowerCase() + text.slice(1);

@@ -1,5 +1,5 @@
 // La formule en petits dessins : le cube vu de face, où une flèche remplace ce qui tourne.
-import { sentence } from '../content/phrases';
+import { lower, sentence } from '../content/phrases';
 import type { Move } from '../engine/cube';
 
 export type Status = 'done' | 'now' | 'todo';
@@ -39,8 +39,6 @@ export function Picto({ move, status }: { move: Move; status: Status }) {
     </span>
   );
 }
-
-export const lower = (text: string) => text[0]!.toLowerCase() + text.slice(1);
 
 interface StripProps {
   moves: readonly Move[];

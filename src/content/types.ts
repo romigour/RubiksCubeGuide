@@ -43,7 +43,8 @@ export interface Part {
   title: string;
   ground: 'white' | 'green' | 'yellow';
   goal: { text: readonly string[] } & Picture;
-  prepare?: { text: readonly string[] } & Picture;
+  /** Ce qu'il faut chercher avant de regarder les cas. search : il peut ne plus rien y avoir à trouver. */
+  prepare?: { text: readonly string[]; search?: true } & Picture;
   question: string;
   look: Look;
   cases: readonly Case[];
@@ -53,7 +54,11 @@ export interface Part {
   /** Signe d'un cube mal remonté, montré derrière « Aucun de ces dessins ». */
   impossible?: string;
   /** Étape 7 seulement : quatre coins traités sans jamais pivoter le cube. */
-  corners?: { grip: readonly string[]; warnings: readonly string[] };
+  corners?: {
+    grip: readonly string[];
+    /** L'avertissement de chaque écran : prise en main, choix du cas, formule, quart de tour du dessus. */
+    warnings: { grip: readonly string[]; cases: string; formula: string; topTurn: string };
+  };
 }
 
 export interface Step {

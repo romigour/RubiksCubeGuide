@@ -1,6 +1,6 @@
 # Rubik's Cube Guide : guide débutant (version 1)
 
-Date : 21 décembre 2026. Statut : proposé, en attente d'accord.
+Date : 21 décembre 2026. Statut : validé par le demandeur le 21 décembre 2026, réalisé.
 
 Ce qui est marqué **(mon choix)** a été décidé par le concepteur, pas par le demandeur : c'est modifiable sans remettre en cause le reste.
 

@@ -27,6 +27,9 @@ export function Lost({ guide, view, dispatch }: Props) {
                 Revenir au début de la formule
               </button>
             )}
+            <button type="button" class="link" onClick={() => dispatch({ t: 'home' })}>
+              Aller à l’accueil
+            </button>
           </div>
         )}
         <h2>Jusqu’où ton cube est-il fait ?</h2>

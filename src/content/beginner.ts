@@ -147,6 +147,7 @@ export const beginner: Guide = {
             look: 'below',
           },
           prepare: {
+            search: true,
             text: [
               'Choisis un pétale et regarde la couleur sur son côté.',
               'Tourne le dessus jusqu’à ce que cette couleur touche le centre de la même couleur.',
@@ -183,6 +184,7 @@ export const beginner: Guide = {
             look: 'below',
           },
           prepare: {
+            search: true,
             text: [
               'Cherche en haut un coin qui a du blanc, et regarde ses deux autres couleurs.',
               'Tourne le dessus pour l’amener entre les deux centres de ces couleurs.',
@@ -226,6 +228,7 @@ export const beginner: Guide = {
             look: 'right',
           },
           prepare: {
+            search: true,
             text: [
               'Cherche en haut un bord qui n’a pas de jaune.',
               'Tourne le dessus jusqu’à ce que sa couleur de côté touche le centre de la même couleur.',
@@ -380,10 +383,15 @@ export const beginner: Guide = {
               'Choisis une face et tiens-la devant toi, le jaune toujours en haut.',
               'Garde cette même face devant toi jusqu’à la fin de l’étape.',
             ],
-            warnings: [
-              'Le bas de ton cube va sembler se défaire, c’est normal.',
-              'Ne fais tourner que le dessus, garde le cube dans la même position.',
-            ],
+            warnings: {
+              grip: [
+                'Le bas de ton cube va sembler se défaire, c’est normal.',
+                'Entre deux coins, ne fais tourner que le dessus, garde le cube dans la même position.',
+              ],
+              cases: 'Ne fais pas pivoter ton cube : garde la même face devant toi.',
+              formula: 'Le bas semble se défaire, c’est normal. Garde la même face devant toi.',
+              topTurn: 'Ne fais tourner que le dessus, garde le cube dans la même position.',
+            },
           },
         },
       ],

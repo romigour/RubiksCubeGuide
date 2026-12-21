@@ -1,5 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import type { Part } from '../content/types';
+import { lower, sentence } from '../content/phrases';
+import type { Move } from '../engine/cube';
 import type { Action } from '../flow/flow';
 
 export type Dispatch = (action: Action) => void;
@@ -47,6 +49,9 @@ export const Title = ({ children }: { children: ComponentChildren }) => (
     {children}
   </h1>
 );
+
+/** À la reprise : ce que l'élève a joué en dernier, pour savoir où en est son vrai cube. */
+export const LastMove = ({ move }: { move: Move }) => <p class="tip">Dernier mouvement fait : {lower(sentence(move))}.</p>;
 
 export const Main = ({ label, onClick }: { label: string; onClick: () => void }) => (
   <button type="button" class="main" onClick={onClick}>

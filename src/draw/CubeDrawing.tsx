@@ -6,6 +6,7 @@ import { INK, STICKER } from './colors';
 interface Props {
   cube: Cube;
   look: Look;
+  /** Vide si un texte voisin dit déjà la même chose. */
   label: string;
 }
 
@@ -141,7 +142,7 @@ function Volume({ cube, look }: { cube: Cube; look: 'right' | 'left' | 'below' }
 export function CubeDrawing({ cube, look, label }: Props) {
   const box = look === 'top' ? '0 0 100 100' : look === 'topSides' ? '0 0 156 156' : '-98 -98 196 196';
   return (
-    <svg class="drawing" viewBox={box} role="img" aria-label={label}>
+    <svg class="drawing" viewBox={box} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' as const })}>
       {look === 'top' ? (
         <Top cube={cube} />
       ) : look === 'topSides' ? (

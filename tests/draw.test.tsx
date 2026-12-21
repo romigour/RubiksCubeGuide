@@ -49,6 +49,13 @@ test('le dessin a un nom pour les lecteurs d’écran', () => {
   expect(screen.getByRole('img', { name: 'Une ligne' })).toBeTruthy();
 });
 
+test('sans nom, un dessin est ignoré des lecteurs d’écran', () => {
+  const { container } = render(<CubeDrawing cube={SOLVED} look="top" label="" />);
+  const svg = container.querySelector('svg')!;
+  expect(svg.getAttribute('aria-hidden')).toBe('true');
+  expect(svg.hasAttribute('role')).toBe(false);
+});
+
 const columns = (formula: string) => {
   const { container } = render(<FormulaStrip moves={parse(formula)} now={0} onShow={() => {}} />);
   return container.querySelector<HTMLElement>('.strip')!.style.getPropertyValue('--columns');
