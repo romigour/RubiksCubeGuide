@@ -43,3 +43,11 @@ test('peindre des cases ne touche pas au cube de départ', () => {
   expect(painted[index('UFR', 'R')]).toBe('X');
   expect(SOLVED[index('UFR', 'R')]).toBe('O');
 });
+
+test('deux colonnes ensemble : la face et la colonne du milieu', () => {
+  expect(applyMoves(SOLVED, parse('r'))).toEqual(applyMoves(SOLVED, parse("R M'")));
+  expect(applyMoves(SOLVED, parse('l'))).toEqual(applyMoves(SOLVED, parse('L M')));
+  expect(applyMoves(SOLVED, parse('M'))).not.toEqual(SOLVED);
+  expect(applyMoves(SOLVED, parse('M M2 M'))).toEqual(SOLVED);
+  expect(applyMoves(applyMoves(SOLVED, parse("r U M' l2")), invert(parse("r U M' l2")))).toEqual(SOLVED);
+});

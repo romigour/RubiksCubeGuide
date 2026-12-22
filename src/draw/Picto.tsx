@@ -11,6 +11,9 @@ const ARROWS: Record<string, readonly [readonly number[], string, string]> = {
   L: [[0, 3, 6], 'M9.5 5 V40', 'M1.5 33 L9.5 42 L17.5 33'],
   U: [[0, 1, 2], 'M43 9.5 H8', 'M15 1.5 L6 9.5 L15 17.5'],
   D: [[6, 7, 8], 'M5 38.5 H40', 'M33 30.5 L42 38.5 L33 46.5'],
+  M: [[1, 4, 7], 'M24 5 V40', 'M16 33 L24 42 L32 33'],
+  r: [[1, 2, 4, 5, 7, 8], 'M24 43 V8 M39.5 43 V8', 'M17.5 14.5 L24 6 L30.5 14.5 M33 14.5 L39.5 6 L46 14.5'],
+  l: [[0, 1, 3, 4, 6, 7], 'M8.5 5 V40 M24 5 V40', 'M2 33.5 L8.5 42 L15 33.5 M17.5 33.5 L24 42 L30.5 33.5'],
 };
 const MIRROR: Record<string, string> = {
   F: 'translate(48 0) scale(-1 1)',
@@ -18,6 +21,9 @@ const MIRROR: Record<string, string> = {
   D: 'translate(48 0) scale(-1 1)',
   R: 'translate(0 48) scale(1 -1)',
   L: 'translate(0 48) scale(1 -1)',
+  M: 'translate(0 48) scale(1 -1)',
+  r: 'translate(0 48) scale(1 -1)',
+  l: 'translate(0 48) scale(1 -1)',
 };
 
 export function Picto({ move, status }: { move: Move; status: Status }) {
@@ -51,7 +57,7 @@ interface StripProps {
 
 export function FormulaStrip({ moves, now, shown = now, onShow }: StripProps) {
   return (
-    <div class="strip" style={{ '--columns': String(moves.length > 6 ? 4 : moves.length) }}>
+    <div class="strip" style={{ '--columns': String(moves.length > 8 ? 6 : moves.length > 6 ? 4 : moves.length) }}>
       {moves.map((move, i) => (
         <button
           key={i}

@@ -109,6 +109,18 @@ test('phrases des mouvements', () => {
   expect(sentence('U2')).toBe('Tourne le dessus d’un demi-tour');
 });
 
+test('phrases des nouveaux gestes', () => {
+  expect(sentence("M'")).toBe('Monte la colonne du milieu d’un quart de tour');
+  expect(sentence('M')).toBe('Descends la colonne du milieu d’un quart de tour');
+  expect(sentence('M2')).toBe('Tourne la colonne du milieu d’un demi-tour');
+  expect(sentence('r')).toBe('Monte les deux colonnes de droite d’un quart de tour');
+  expect(sentence("r'")).toBe('Descends les deux colonnes de droite d’un quart de tour');
+  expect(sentence('r2')).toBe('Tourne les deux colonnes de droite d’un demi-tour');
+  expect(sentence("l'")).toBe('Monte les deux colonnes de gauche d’un quart de tour');
+  expect(sentence('l')).toBe('Descends les deux colonnes de gauche d’un quart de tour');
+  expect(sentence('l2')).toBe('Tourne les deux colonnes de gauche d’un demi-tour');
+});
+
 test('aucune lettre de notation, et des apostrophes typographiques', () => {
   const texts = allStrings(beginner, ['id', 'moves', 'state', 'angle', 'look', 'ground', 'free']);
   expect(texts.length).toBeGreaterThan(80);

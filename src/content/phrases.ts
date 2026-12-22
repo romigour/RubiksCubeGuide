@@ -18,6 +18,15 @@ const SENTENCES: Record<string, string> = {
   D2: 'Tourne le dessous d’un demi-tour',
   R2: 'Tourne la face droite d’un demi-tour',
   L2: 'Tourne la face gauche d’un demi-tour',
+  "M'": `Monte la colonne du milieu ${QUARTER}`,
+  M: `Descends la colonne du milieu ${QUARTER}`,
+  M2: 'Tourne la colonne du milieu d’un demi-tour',
+  r: `Monte les deux colonnes de droite ${QUARTER}`,
+  "r'": `Descends les deux colonnes de droite ${QUARTER}`,
+  r2: 'Tourne les deux colonnes de droite d’un demi-tour',
+  "l'": `Monte les deux colonnes de gauche ${QUARTER}`,
+  l: `Descends les deux colonnes de gauche ${QUARTER}`,
+  l2: 'Tourne les deux colonnes de gauche d’un demi-tour',
 };
 
 /** La phrase d'un mouvement. La face arrière n'est jamais utilisée par les guides. */

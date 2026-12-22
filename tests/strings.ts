@@ -1,5 +1,5 @@
-/** Une lettre de notation isolée (R, U, F’…), que l'application ne doit jamais montrer. « L’angle » reste permis. */
-export const NOTATION = /(^|[\s(«])[RUFLDB]['’2]?(?=$|[\s.,;:!?)»])/;
+/** Une lettre de notation isolée (R, U, F’, M…), que l'application ne doit jamais montrer. « L’angle » reste permis. */
+export const NOTATION = /(^|[\s(«])[RUFLDBMrl]['’2]?(?=$|[\s.,;:!?)»])/;
 
 /** Tous les textes contenus dans un objet, sauf sous les clés ignorées. */
 export function allStrings(value: unknown, skip: readonly string[]): string[] {

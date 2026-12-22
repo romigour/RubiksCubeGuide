@@ -4,7 +4,9 @@
 export type Face = 'U' | 'R' | 'F' | 'D' | 'L' | 'B';
 /** X : case inconnue ou sans importance. K : la pièce dont on parle, sans en connaître la couleur. */
 export type Color = 'Y' | 'W' | 'G' | 'B' | 'O' | 'R' | 'X' | 'K';
-export type Move = `${Face}${'' | "'" | '2'}`;
+/** Ce qui peut tourner. M : la colonne du milieu, comme la gauche. r et l : deux colonnes ensemble, à droite ou à gauche. */
+export type Layer = Face | 'M' | 'r' | 'l';
+export type Move = `${Layer}${'' | "'" | '2'}`;
 export type Cube = readonly Color[];
 /** x vers la droite, y vers le haut, z vers soi. */
 export type Vec3 = readonly [number, number, number];
@@ -77,7 +79,12 @@ function permutation(face: Face, moves: (pos: Vec3) => boolean): number[] {
   return from;
 }
 const inLayer = (face: Face) => (pos: Vec3) => NORMAL[face].every((v, axis) => v === 0 || pos[axis] === v);
-const QUARTER = Object.fromEntries(FACES.map((f) => [f, permutation(f, inLayer(f))])) as Record<Face, number[]>;
+const QUARTER = {
+  ...Object.fromEntries(FACES.map((f) => [f, permutation(f, inLayer(f))])),
+  M: permutation('L', ([x]) => x === 0),
+  r: permutation('R', ([x]) => x >= 0),
+  l: permutation('L', ([x]) => x <= 0),
+} as Record<Layer, number[]>;
 const PIVOT = permutation('U', () => true);
 
 const permute = (cube: Cube, from: number[], times: number): Cube => {
@@ -94,7 +101,7 @@ export function parse(text: string): Move[] {
     .trim()
     .split(/\s+/)
     .map((word) => {
-      if (!/^[URFDLB]['2]?$/.test(word)) throw new Error(`Mouvement inconnu : ${word}`);
+      if (!/^[URFDLBMrl]['2]?$/.test(word)) throw new Error(`Mouvement inconnu : ${word}`);
       return word as Move;
     });
 }
@@ -102,7 +109,7 @@ export function parse(text: string): Move[] {
 const quarterTurns = (move: Move) => (move.endsWith("'") ? 3 : move.endsWith('2') ? 2 : 1);
 
 export function applyMoves(cube: Cube, moves: readonly Move[]): Cube {
-  return moves.reduce((c, move) => permute(c, QUARTER[move[0] as Face], quarterTurns(move)), cube);
+  return moves.reduce((c, move) => permute(c, QUARTER[move[0] as Layer], quarterTurns(move)), cube);
 }
 
 export function invert(moves: readonly Move[]): Move[] {

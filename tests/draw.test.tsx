@@ -5,7 +5,7 @@ import type { Look } from '../src/content/types';
 import { CubeDrawing } from '../src/draw/CubeDrawing';
 import { FormulaStrip, Picto } from '../src/draw/Picto';
 import { STICKER } from '../src/draw/colors';
-import { type Cube, SOLVED, index, parse } from '../src/engine/cube';
+import { type Cube, type Move, SOLVED, index, parse } from '../src/engine/cube';
 
 afterEach(cleanup);
 
@@ -89,4 +89,20 @@ test('un sens et son contraire se dessinent en miroir', () => {
   };
   expect(flip('R')).toBeNull();
   expect(flip("R'")).toBe('translate(0 48) scale(1 -1)');
+});
+
+test('le pictogramme cache la colonne du milieu, ou deux colonnes', () => {
+  const cells = (move: Move) => {
+    const count = render(<Picto move={move} status="todo" />).container.querySelectorAll('.picto-cell').length;
+    cleanup();
+    return count;
+  };
+  expect(cells('M')).toBe(6);
+  expect(cells('r')).toBe(3);
+  expect(cells("l'")).toBe(3);
+});
+
+test('au-delà de huit mouvements, des rangées de six', () => {
+  expect(columns("F R U' R' U' R U R' F' R U R' U' R' F R F'")).toBe('6');
+  expect(columns("U R U2 R' U R U' R' U")).toBe('6');
 });

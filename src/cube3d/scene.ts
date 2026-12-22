@@ -119,7 +119,7 @@ export function createScene(canvas: HTMLCanvasElement): CubeScene | null {
       stop();
       layer = layerOf(move);
       stickers.forEach((sticker, i) => (sticker.material = colors[cube[i]!]));
-      for (const cubie of cubies.values()) (cubie.position[layer.axis] === layer.side ? turning : still).add(cubie);
+      for (const cubie of cubies.values()) (layer.slices.includes(cubie.position[layer.axis]) ? turning : still).add(cubie);
       shapeArrow(outline, move, angle, 0.08);
       shapeArrow(arrow, move, angle, 0);
       const side = angle === 'right' ? 1 : -1;
