@@ -4,7 +4,14 @@ import { SOLVED } from '../engine/cube';
 import type { AppState } from '../flow/flow';
 import { type Dispatch, Title } from './Frame';
 
-export function Home({ guide, state, dispatch }: { guide: Guide; state: AppState; dispatch: Dispatch }) {
+interface Props {
+  guides: readonly Guide[];
+  guide: Guide;
+  state: AppState;
+  dispatch: Dispatch;
+}
+
+export function Home({ guides, guide, state, dispatch }: Props) {
   const { resume } = state;
   return (
     <div class="ground ground-yellow">
@@ -13,7 +20,16 @@ export function Home({ guide, state, dispatch }: { guide: Guide; state: AppState
           <CubeDrawing cube={SOLVED} look="right" label="Un cube fini" />
         </div>
         <Title>Finis ton Rubik’s Cube</Title>
-        <p>Une méthode simple, un mouvement à la fois.</p>
+        {guides.length > 1 && (
+          <div class="levels" role="group" aria-label="Niveau">
+            {guides.map(({ id, title }) => (
+              <button key={id} type="button" aria-pressed={id === guide.id} onClick={() => dispatch({ t: 'level', id })}>
+                {title}
+              </button>
+            ))}
+          </div>
+        )}
+        <p>{guide.summary}</p>
         <div class="stack">
           {resume && 'step' in resume ? (
             <button type="button" class="main" onClick={() => dispatch({ t: 'resume' })}>

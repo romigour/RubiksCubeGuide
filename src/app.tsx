@@ -19,19 +19,20 @@ const DOUBLE_TAP = 350;
 const RESTING = ['home', 'intro', 'finished'];
 
 interface ScreenProps {
+  guides: readonly Guide[];
   guide: Guide;
   state: AppState;
   dispatch: Dispatch;
   once: (run: () => void) => void;
 }
 
-function Screen({ guide, state, dispatch, once }: ScreenProps) {
+function Screen({ guides, guide, state, dispatch, once }: ScreenProps) {
   const { view } = state;
   switch (view.v) {
     case 'home':
-      return <Home guide={guide} state={state} dispatch={dispatch} />;
+      return <Home guides={guides} guide={guide} state={state} dispatch={dispatch} />;
     case 'intro':
-      return <Intro page={view.page} dispatch={dispatch} />;
+      return <Intro page={view.page} gestures={guide.gestures} dispatch={dispatch} />;
     case 'goal':
     case 'grip':
     case 'prepare':
@@ -48,7 +49,7 @@ function Screen({ guide, state, dispatch, once }: ScreenProps) {
     case 'none':
       return <NoneOfThese guide={guide} view={view} dispatch={dispatch} />;
     case 'broken':
-      return <Broken again={view.again} dispatch={dispatch} />;
+      return <Broken text={view.again ? guide.broken.again : guide.broken.first} again={view.again} dispatch={dispatch} />;
     case 'finished':
       return <Finished dispatch={dispatch} />;
   }
@@ -88,7 +89,7 @@ export function App({ guides, initialState = initial, onState }: Props) {
 
   return (
     <div ref={root}>
-      <Screen guide={guideOf(state)} state={state} dispatch={dispatch} once={once} />
+      <Screen guides={guides} guide={guideOf(state)} state={state} dispatch={dispatch} once={once} />
     </div>
   );
 }

@@ -207,8 +207,7 @@ h2 {
 .second {
   background: var(--soft);
 }
-.ground-white .page .second,
-.home .second {
+.ground .page .second {
   background: #fff;
 }
 .stack {
@@ -414,6 +413,25 @@ h2 {
 .home .title,
 .home > p {
   text-align: center;
+}
+.levels {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 28px;
+  background: #fff;
+}
+.levels button {
+  flex: 1 1 auto;
+  min-height: 48px;
+  padding: 0 8px;
+  border-radius: 24px;
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+.levels button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
 }
 .steps {
   list-style: none;

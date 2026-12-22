@@ -4,8 +4,8 @@ import { App } from '../src/app';
 import { beginner } from '../src/content/beginner';
 import { STICKER } from '../src/draw/colors';
 import { type Cube, type Move, applyMoves } from '../src/engine/cube';
-import { type Action, type AppState, type View, initial, reduce } from '../src/flow/flow';
-import { NOTATION } from './strings';
+import { type Action, type AppState, initial, reduce } from '../src/flow/flow';
+import { checkViews, everyView } from './views';
 
 const shown: { cube: Cube; move: Move }[] = [];
 vi.mock('../src/cube3d/scene', () => ({
@@ -222,69 +222,10 @@ test('étape 7 : à la reprise entre deux coins, le quart de tour du dessus est 
   }
 });
 
-/** Au moins une fois chaque écran, et chaque cas de chaque partie. */
-const everyView: View[] = [
-  { v: 'home' },
-  { v: 'intro', page: 0 },
-  { v: 'intro', page: 1 },
-  { v: 'intro', page: 2 },
-  { v: 'finished' },
-  { v: 'broken', again: false },
-  { v: 'broken', again: true },
-  { v: 'lost', from: { v: 'home' } },
-  ...beginner.steps.flatMap((s, step) =>
-    s.parts.flatMap((p, part): View[] => {
-      const spot = { step, part };
-      const cases: View = { v: 'cases', ...spot, turns: [] };
-      return [
-        { v: 'goal', ...spot },
-        ...(p.prepare ? [{ v: 'prepare' as const, ...spot }] : []),
-        ...(p.corners ? [{ v: 'grip' as const, ...spot }, { v: 'cases' as const, ...spot, turns: ['right' as const] }] : []),
-        cases,
-        { v: 'none', from: cases },
-        { v: 'lost', from: cases },
-        { v: 'check', ...spot },
-        ...p.cases.flatMap((c): View[] => {
-          const turns = p.corners ? [c.id as 'right'] : [];
-          const move = { v: 'move' as const, ...spot, caseId: c.id, rep: 0, index: 0, turns, topTurn: false };
-          return [
-            ...(c.place ? [{ v: 'place' as const, ...spot, caseId: c.id }] : []),
-            ...(c.formula
-              ? [
-                  ...c.formula.moves.map((_, index) => ({ ...move, index })),
-                  { ...move, v: 'undo' as const, index: c.formula.moves.length - 1 || 1 },
-                  { v: 'lost' as const, from: { ...move, index: 1 } },
-                ]
-              : []),
-            ...(p.corners ? [{ ...move, topTurn: true }] : []),
-          ];
-        }),
-      ];
-    }),
-  ),
-];
-
 test('sur tous les écrans : un titre, des boutons nommés, aucune lettre de notation', () => {
-  expect(everyView.length).toBeGreaterThan(150);
-  for (const view of everyView)
-    for (const justResumed of [false, true]) {
-      render(<App guides={[beginner]} initialState={{ ...ready, view, resume: 'step' in view ? view : null, justResumed }} />);
-      const where = JSON.stringify(view);
-      expect(screen.getAllByRole('heading', { level: 1 }), where).toHaveLength(1);
-      for (const button of screen.getAllByRole('button'))
-        expect((button.getAttribute('aria-label') ?? button.textContent ?? '').trim(), where).not.toBe('');
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      const texts: string[] = [];
-      while (walker.nextNode()) texts.push(walker.currentNode.textContent ?? '');
-      document.querySelectorAll('[aria-label]').forEach((el) => texts.push(el.getAttribute('aria-label')!));
-      for (const text of texts) {
-        expect(text, where).not.toMatch(NOTATION);
-        expect(text, where).not.toContain("'");
-        expect(text, where).not.toMatch(/ [!?:;»]|« /); // jamais de « ! » seul à la ligne
-        expect(text, where).not.toMatch(/undefined|null|NaN|\[object/);
-      }
-      cleanup();
-    }
+  const views = everyView(beginner);
+  expect(views.length).toBeGreaterThan(150);
+  checkViews([beginner], ready, views);
 }, 30_000);
 
 test('le titre reçoit le focus à chaque changement d’écran', async () => {

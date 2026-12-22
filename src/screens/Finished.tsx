@@ -23,16 +23,7 @@ export function Finished({ dispatch }: { dispatch: Dispatch }) {
 }
 
 /** Cube non fini : la cause fréquente d'abord, le cube mal remonté seulement si ça se reproduit. */
-export function Broken({ again, dispatch }: { again: boolean; dispatch: Dispatch }) {
-  const text = again
-    ? [
-        'Si le cube n’a pas pivoté cette fois, il a sans doute été remonté à l’envers un jour. Aucune méthode ne peut alors le finir.',
-        'Démonte-le, remonte-le fini, puis mélange-le.',
-      ]
-    : [
-        'Le plus souvent, le cube a pivoté dans la main pendant la dernière étape. Ça arrive à tout le monde.',
-        'On reprend à l’étape 1. Tu connais déjà les gestes, ça ira plus vite.',
-      ];
+export function Broken({ text, again, dispatch }: { text: readonly string[]; again: boolean; dispatch: Dispatch }) {
   return (
     <Frame ground="yellow" title="Pas encore fini" dispatch={dispatch} right={null}>
       <main class="page">

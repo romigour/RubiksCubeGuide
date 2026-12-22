@@ -84,6 +84,11 @@ export function NoneOfThese({ guide, view, dispatch }: Props) {
           <button type="button" class="main" onClick={() => dispatch({ t: 'keepGoing' })}>
             Je regarde encore
           </button>
+          {view.from.v === 'cases' && view.from.path && (
+            <button type="button" class="second" onClick={() => dispatch({ t: 'up' })}>
+              Revoir ma réponse d’avant
+            </button>
+          )}
         </div>
       </main>
     </Frame>

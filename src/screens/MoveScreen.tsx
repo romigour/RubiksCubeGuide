@@ -21,7 +21,8 @@ function lastDone(guide: Guide, view: MoveView): Move | undefined {
 function headings(guide: Guide, view: MoveView, total: number): { bar: string; name: string; count: string } {
   const part = partOf(guide, view);
   const { label, times } = caseOf(guide, view);
-  const bar = part.corners ? `Coin ${view.turns.length} sur ${CORNERS}` : label;
+  // sous plusieurs questions, le nom d'une carte ne se comprend qu'avec les réponses d'avant
+  const bar = part.corners ? `Coin ${view.turns.length} sur ${CORNERS}` : part.entries ? part.title : label;
   if (view.v === 'undo')
     return { bar: 'On revient en arrière', name: 'À défaire', count: total > 1 ? `encore ${total}` : 'le dernier' };
   if (view.topTurn)
@@ -58,6 +59,7 @@ export function MoveScreen({ guide, view, justResumed, dispatch, once }: Props) 
   const text = sentence(move);
   const { bar, name, count } = headings(guide, view, moves.length);
   const last = lastDone(guide, view);
+  const centersMove = /[Mrl]/.test(move);
   const warning = part.corners?.warnings[view.topTurn ? 'topTurn' : 'formula'];
 
   const show = (to: number) => (to === rank ? setReplay((n) => n + 1) : setPeek({ view, rank: to }));
@@ -80,6 +82,7 @@ export function MoveScreen({ guide, view, justResumed, dispatch, once }: Props) 
         <Title>{text}</Title>
         {justResumed && !undoing && last && <LastMove move={last} />}
         {warning && <p class="tip warning">{warning}</p>}
+        {!justResumed && centersMove && <p class="tip extra">Les centres bougent aussi, c’est normal.</p>}
         {!justResumed && !undoing && !view.topTurn && moves.length <= 6 && formula?.tip && <p class="tip extra">{formula.tip}</p>}
         <div class="actions">
           <button type="button" class="round soft" aria-label="Revoir le mouvement" onClick={() => setReplay((n) => n + 1)}>

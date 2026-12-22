@@ -4,12 +4,11 @@ import { sentence } from '../content/phrases';
 import { CubeStage } from '../cube3d/CubeStage';
 import { CubeDrawing } from '../draw/CubeDrawing';
 import { Picto } from '../draw/Picto';
-import { type Cube, SOLVED, parse } from '../engine/cube';
+import { type Cube, type Move, SOLVED } from '../engine/cube';
 import { INTRO_PAGES } from '../flow/flow';
 import { type Dispatch, Frame, Main, Title } from './Frame';
 
 const CENTERS: Cube = SOLVED.map((color, i) => (i % 9 === 4 ? color : 'X'));
-const GESTURES = parse("R R' U U' F F'");
 
 const PAGES = [
   {
@@ -27,17 +26,17 @@ const PAGES = [
   },
 ];
 
-function Gestures() {
+function Gestures({ gestures }: { gestures: readonly Move[] }) {
   const [rank, setRank] = useState(0);
   const [replay, setReplay] = useState(0);
-  const move = GESTURES[rank]!;
+  const move = gestures[rank]!;
   return (
     <>
       <CubeStage cube={SOLVED} move={move} angle="right" replay={replay} label={`Le cube animé : ${sentence(move)}`} />
       <main class="panel">
         <Title>Un dessin, un geste</Title>
-        <div class="strip" style={{ '--columns': String(GESTURES.length) }}>
-          {GESTURES.map((m, i) => (
+        <div class="strip" style={{ '--columns': String(gestures.length % 5 ? 6 : 5) }}>
+          {gestures.map((m, i) => (
             <button
               key={m}
               type="button"
@@ -56,7 +55,7 @@ function Gestures() {
   );
 }
 
-export function Intro({ page, dispatch }: { page: number; dispatch: Dispatch }) {
+export function Intro({ page, gestures, dispatch }: { page: number; gestures: readonly Move[]; dispatch: Dispatch }) {
   const sheet = PAGES[page];
   return (
     <Frame ground="white" title={`Les bases, ${page + 1} sur ${INTRO_PAGES}`} dispatch={dispatch} right={{ label: 'Passer', action: { t: 'skip' } }}>
@@ -73,7 +72,7 @@ export function Intro({ page, dispatch }: { page: number; dispatch: Dispatch }) 
           </main>
         </>
       ) : (
-        <Gestures />
+        <Gestures gestures={gestures} />
       )}
       <div class="actions under">
         <Main label={page + 1 < INTRO_PAGES ? 'Suivant' : 'J’ai compris'} onClick={() => dispatch({ t: 'next' })} />
