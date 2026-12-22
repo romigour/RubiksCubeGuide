@@ -1,32 +1,53 @@
 // L'élève simulé : il tient un vrai cube et ne connaît que ce que le guide lui montre.
 import { beginner } from '../src/content/beginner';
-import type { Case, Part } from '../src/content/types';
-import { matches, yellowSpot } from '../src/detect/match';
+import type { Case, Entry, Guide, Part } from '../src/content/types';
+import { fits, matches, yellowSpot } from '../src/detect/match';
 import { type Cube, type Move, SOLVED, applyMoves, normalize, pivot } from '../src/engine/cube';
 import { cubeFor } from '../src/flow/cubeFor';
-import { type Action, type AppState, type MoveView, initial, reduce } from '../src/flow/flow';
+import { type Action, type AppState, type MoveView, caseOf, initial, reduce } from '../src/flow/flow';
 
 export interface Choice {
   case: Case;
-  /** Le vrai cube, tenu comme le cas le demande. */
+  /** Le vrai cube, tenu comme sur le dessin du cas. */
   held: Cube;
 }
 
-/** Cherche, parmi les gestes permis par la partie, une position où le cube ressemble à un cas. */
-export function chooseCase(cube: Cube, part: Part): Choice {
-  if (part.corners) {
-    const spot = yellowSpot(cube);
-    return { case: part.cases.find((c) => c.id === spot)!, held: cube };
-  }
+/** Cherche, parmi les gestes permis par la partie, les positions où le cube ressemble à un cas. */
+export function* allChoices(cube: Cube, part: Part): Generator<Choice> {
   const pivots = part.free.includes('pivot') ? [0, 1, 2, 3] : [0];
   const tops = part.free.includes('top') ? [0, 1, 2, 3] : [0];
   for (const c of part.cases)
     for (const p of pivots)
       for (const t of tops) {
         const held = applyMoves(pivot(cube, p), Array(t).fill('U'));
-        if (matches(held, c)) return { case: c, held };
+        if (matches(held, c)) yield { case: c, held };
       }
+}
+
+export function chooseCase(cube: Cube, part: Part): Choice {
+  if (part.corners) {
+    const spot = yellowSpot(cube);
+    return { case: part.cases.find((c) => c.id === spot)!, held: cube };
+  }
+  for (const choice of allChoices(cube, part)) return choice;
   throw new Error(`Aucun cas de « ${part.title} » ne ressemble au cube`);
+}
+
+/** Les cartes à toucher pour arriver à ce cas, l'une après l'autre. */
+export function pathTo(entries: readonly Entry[], id: string): string[] | null {
+  for (const entry of entries) {
+    if (entry === id) return [id];
+    const deeper = typeof entry === 'string' ? null : pathTo(entry.entries, id);
+    if (deeper) return [(entry as { id: string }).id, ...deeper];
+  }
+  return null;
+}
+
+/** Fait pivoter le cube jusqu'à le tenir comme la formule le demande. */
+export function hold(cube: Cube, c: Case): Cube {
+  const found = [0, 1, 2, 3].map((p) => pivot(cube, p)).find((held) => fits(normalize(held), c.state));
+  if (!found) throw new Error(`Impossible de tenir le cube comme « ${c.label} »`);
+  return found;
 }
 
 export const formulaMoves = (c: Case) => Array.from({ length: c.times }, () => c.formula!.moves).flat();
@@ -46,7 +67,8 @@ export function playPart(start: Cube, part: Part, onChoice: (choice: Choice) => 
     const choice = chooseCase(cube, part);
     onChoice(choice);
     if (choice.case.done) return choice.held;
-    cube = applyMoves(choice.held, formulaMoves(choice.case));
+    cube = applyMoves(hold(choice.held, choice.case), formulaMoves(choice.case));
+    if (choice.case.ends) return cube;
   }
   throw new Error(`« ${part.title} » tourne en rond`);
 }
@@ -58,13 +80,17 @@ export interface Watch {
   onScreen?: (state: AppState) => AppState;
   /** Vrai : l'élève s'embrouille et revient au début de la formule. */
   getLost?: (view: MoveView) => boolean;
+  /** Appelé à chaque cas choisi, avec les cartes touchées pour y arriver. */
+  onChoice?: (choice: Choice, path: readonly string[], part: Part) => void;
+  /** Remplace le choix de l'élève, par exemple par un moins bon. */
+  choose?: (cube: Cube, part: Part) => Choice;
 }
 
 /** L'élève suit l'application, écran après écran, jusqu'aux félicitations. */
-export function solveWithApp(moves: readonly Move[], watch: Watch = {}) {
+export function solveWithApp(moves: readonly Move[], watch: Watch = {}, guide: Guide = beginner) {
   let cube = applyMoves(SOLVED, moves);
-  let state = reduce(beginner, { ...initial, introSeen: true }, { t: 'start' });
-  const go = (action: Action) => (state = reduce(beginner, state, action));
+  let state = reduce(guide, { ...initial, introSeen: true }, { t: 'start' });
+  const go = (action: Action) => (state = reduce(guide, state, action));
   let played = 0;
   let formulaStart = cube;
   for (let screens = 1; screens < 1500; screens++) {
@@ -74,12 +100,19 @@ export function solveWithApp(moves: readonly Move[], watch: Watch = {}) {
       case 'finished':
         return { solved: normalize(cube).join() === SOLVED.join(), screens, played };
       case 'cases': {
-        const part = beginner.steps[view.step]!.parts[view.part]!;
-        const choice = chooseCase(cube, part);
-        cube = choice.held;
-        go({ t: 'pick', id: choice.case.id });
+        const part = guide.steps[view.step]!.parts[view.part]!;
+        const choice = (watch.choose ?? chooseCase)(cube, part);
+        const path = pathTo(part.entries ?? part.cases.map((c) => c.id), choice.case.id)!;
+        watch.onChoice?.(choice, path, part);
+        // les couleurs prennent ici le nom de celles de l'écran ; ensuite, une formule peut déplacer les centres
+        cube = normalize(choice.held);
+        for (const id of path) go({ t: 'pick', id });
         break;
       }
+      case 'place':
+        cube = normalize(hold(cube, caseOf(guide, view)));
+        go({ t: 'next' });
+        break;
       case 'move':
       case 'undo': {
         if (view.v === 'move' && view.index === 0) formulaStart = cube;
@@ -89,7 +122,7 @@ export function solveWithApp(moves: readonly Move[], watch: Watch = {}) {
           break;
         }
         watch.onMove?.(cube, view);
-        cube = applyMoves(cube, [cubeFor(beginner, view).move]);
+        cube = applyMoves(cube, [cubeFor(guide, view).move]);
         played++;
         go({ t: 'next' });
         if (view.v === 'undo' && state.view.v === 'move' && cube.join() !== formulaStart.join())
@@ -99,7 +132,6 @@ export function solveWithApp(moves: readonly Move[], watch: Watch = {}) {
       case 'goal':
       case 'grip':
       case 'prepare':
-      case 'place':
       case 'check':
         go({ t: 'next' });
         break;

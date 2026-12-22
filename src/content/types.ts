@@ -1,7 +1,10 @@
 import type { Cube, Move } from '../engine/cube';
 
-/** Façon de dessiner un cube : à plat, à plat avec les côtés, ou en volume (vu de droite, de gauche, par-dessous). */
-export type Look = 'top' | 'topSides' | 'right' | 'left' | 'below';
+/**
+ * Façon de dessiner un cube : à plat, à plat avec les côtés (et les centres : topSides, sans eux : topBand),
+ * ou en volume (vu de droite, de gauche, par-dessous).
+ */
+export type Look = 'top' | 'topSides' | 'topBand' | 'right' | 'left' | 'below';
 
 /** Étape 7 : où se trouve le jaune du coin devant à droite. */
 export type CornerTurn = 'top' | 'right' | 'front';

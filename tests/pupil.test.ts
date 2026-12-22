@@ -1,6 +1,6 @@
 import { beginner } from '../src/content/beginner';
 import { fits } from '../src/detect/match';
-import { normalize, randomSource, scramble } from '../src/engine/cube';
+import { randomSource, scramble } from '../src/engine/cube';
 import { cubeFor } from '../src/flow/cubeFor';
 import { solveWithApp } from './pupil';
 
@@ -24,7 +24,7 @@ test('le cube montré est toujours celui de l’élève', () => {
   for (let i = 0; i < 200; i++)
     solveWithApp(scramble(random), {
       onMove: (real, view) => {
-        expect(fits(normalize(real), cubeFor(beginner, view).cube), JSON.stringify(view)).toBe(true);
+        expect(fits(real, cubeFor(beginner, view).cube), JSON.stringify(view)).toBe(true);
       },
     });
 }, 30_000);

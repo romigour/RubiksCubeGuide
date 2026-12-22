@@ -28,6 +28,12 @@ test('à plat avec les côtés : douze cases de plus, et la couleur des quatre c
   );
 });
 
+test('à plat avec les côtés seulement : les mêmes cases, sans les centres', () => {
+  const { container } = render(<CubeDrawing cube={SOLVED} look="topBand" label="essai" />);
+  expect(container.querySelectorAll('[data-sticker]')).toHaveLength(21);
+  expect(container.querySelectorAll('[data-center]')).toHaveLength(0);
+});
+
 test.each([
   ['right', ['U', 'F', 'R']],
   ['left', ['U', 'F', 'L']],

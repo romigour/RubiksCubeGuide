@@ -43,22 +43,24 @@ const SIDES: readonly { face: Face; pieces: readonly string[]; row: boolean; nea
   { face: 'F', pieces: ['UFL', 'UF', 'UFR'], row: true, near: 130, far: 144 },
 ];
 
-function Sides({ cube }: { cube: Cube }) {
+function Sides({ cube, centers }: { cube: Cube; centers: boolean }) {
   return (
     <>
       {SIDES.map(({ face, pieces, row, near, far }) => (
         <g key={face}>
-          <rect
-            data-center
-            x={row ? 33 : far}
-            y={row ? far : 33}
-            width={row ? 90 : 10}
-            height={row ? 10 : 90}
-            rx={4}
-            fill={STICKER[cube[index(face, face)]!]}
-            stroke={INK}
-            stroke-width={1.5}
-          />
+          {centers && (
+            <rect
+              data-center
+              x={row ? 33 : far}
+              y={row ? far : 33}
+              width={row ? 90 : 10}
+              height={row ? 10 : 90}
+              rx={4}
+              fill={STICKER[cube[index(face, face)]!]}
+              stroke={INK}
+              stroke-width={1.5}
+            />
+          )}
           {pieces.map((piece, i) => (
             <rect
               key={piece}
@@ -139,15 +141,17 @@ function Volume({ cube, look }: { cube: Cube; look: 'right' | 'left' | 'below' }
   );
 }
 
+const BOX: Partial<Record<Look, string>> = { top: '0 0 100 100', topSides: '0 0 156 156', topBand: '12 12 132 132' };
+
 export function CubeDrawing({ cube, look, label }: Props) {
-  const box = look === 'top' ? '0 0 100 100' : look === 'topSides' ? '0 0 156 156' : '-98 -98 196 196';
+  const box = BOX[look] ?? '-98 -98 196 196';
   return (
     <svg class="drawing" viewBox={box} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' as const })}>
       {look === 'top' ? (
         <Top cube={cube} />
-      ) : look === 'topSides' ? (
+      ) : look === 'topSides' || look === 'topBand' ? (
         <>
-          <Sides cube={cube} />
+          <Sides cube={cube} centers={look === 'topSides'} />
           <Top cube={cube} at={28} />
         </>
       ) : (

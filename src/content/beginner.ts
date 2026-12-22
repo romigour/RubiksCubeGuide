@@ -1,60 +1,41 @@
 // Le guide débutant : une méthode par couches, le centre jaune toujours en haut.
 // Chaque état de cube est calculé, jamais saisi case par case.
-import { type Color, type Cube, type Face, SOLVED, applyMoves, index, invert, paint, parse } from '../engine/cube';
-import type { Case, Formula, Guide } from './types';
+import { type Cube, type Face, SOLVED, index, paint, parse } from '../engine/cube';
+import {
+  CENTERS,
+  CROSS,
+  FLOOR1,
+  FLOOR2,
+  TOP_CORNERS,
+  TOP_EDGES,
+  act,
+  before,
+  cross,
+  done,
+  floor1,
+  floor2,
+  formula,
+  free,
+  has,
+  isSolved,
+  keep,
+  mark,
+  yellowCross,
+} from './states';
+import type { Guide } from './types';
 
-/* ---------- États ---------- */
-
-const CENTERS: Cube = SOLVED.map((color, i) => (i % 9 === 4 ? color : 'X'));
-const stickers = (piece: string) => [...piece].map((face) => [`${piece}.${face}`, index(piece, face as Face)] as const);
-
-/** Un cube grisé où seules ces pièces sont à leur place, avec leurs couleurs. */
-const keep = (...pieces: string[]): Cube =>
-  paint(CENTERS, Object.fromEntries(pieces.flatMap(stickers).map(([address, i]) => [address, SOLVED[i]!])));
-const mark = (cube: Cube, ...pieces: string[]): Cube =>
-  paint(cube, Object.fromEntries(pieces.flatMap(stickers).map(([address]) => [address, 'K' as Color])));
-
-const CROSS = ['DF', 'DR', 'DB', 'DL'];
-const FLOOR1 = [...CROSS, 'DFR', 'DFL', 'DBR', 'DBL'];
-const FLOOR2 = [...FLOOR1, 'FR', 'FL', 'BR', 'BL'];
-const TOP_EDGES = ['UF', 'UR', 'UB', 'UL'];
-const TOP_CORNERS = ['UFR', 'UBR', 'UBL', 'UFL'];
+/* ---------- États et conditions propres à ce guide ---------- */
 
 const daisy = paint(CENTERS, { 'UF.U': 'W', 'UR.U': 'W', 'UB.U': 'W', 'UL.U': 'W' });
-const cross = keep(...CROSS);
-const floor1 = keep(...FLOOR1);
-const floor2 = keep(...FLOOR2);
-const yellowCross = paint(floor2, { 'UF.U': 'Y', 'UR.U': 'Y', 'UB.U': 'Y', 'UL.U': 'Y' });
 const aligned = keep(...FLOOR2, ...TOP_EDGES);
 const placed = mark(aligned, ...TOP_CORNERS);
 
-/** L'état qui mène au but quand on joue la formule ce nombre de fois. */
-const before = (goal: Cube, f: Formula, times = 1): Cube =>
-  applyMoves(goal, invert(Array.from({ length: times }, () => f.moves).flat()));
-
-/* ---------- Conditions ---------- */
-
-const color = (cube: Cube, address: string) => {
-  const [piece, face] = address.split('.');
-  return cube[index(piece!, face as Face)];
-};
-const free = (address: string) => (cube: Cube) => color(cube, address) !== 'W';
-const has = (cube: Cube, piece: string, wanted: Color) => [...piece].some((f) => cube[index(piece, f as Face)] === wanted);
-const isSolved = (cube: Cube, piece: string) =>
-  [...piece].every((f) => cube[index(piece, f as Face)] === SOLVED[index(piece, f as Face)]);
 /** Les trois couleurs du coin sont celles des trois faces qu'il touche, même s'il est mal tourné. */
 const isPlaced = (cube: Cube, piece: string) =>
   [...piece].every((f) => has(cube, piece, SOLVED[index(piece, f as Face)]!));
 const placedCorners = (cube: Cube) => TOP_CORNERS.filter((c) => isPlaced(cube, c)).join();
 
 /* ---------- Formules ---------- */
-
-const formula = (id: string, moves: string, tip?: string, angle: Formula['angle'] = 'right'): Formula => ({
-  id,
-  moves: parse(moves),
-  angle,
-  ...(tip ? { tip } : {}),
-});
 
 const petalRight = formula('petal-right', 'R');
 const petalLeft = formula('petal-left', "L'", undefined, 'left');
@@ -69,25 +50,6 @@ const yellow = formula('yellow', "F R U R' U' F'", 'Astuce : la face avant ouvr
 const align = formula('align', "R U R' U R U2 R' U");
 const swap = formula('swap', "U R U' L' U R' U' L");
 const twist = formula('twist', "R' D' R D", 'Astuce : la face droite et le dessous jouent chacun leur tour.');
-
-/* ---------- Cas ---------- */
-
-const act = (id: string, label: string, state: Cube, f: Formula, more: Partial<Case> = {}): Case => ({
-  id,
-  label,
-  state,
-  formula: f,
-  times: 1,
-  ...more,
-});
-const done = (label: string, state: Cube, more: Partial<Case> = {}): Case => ({
-  id: 'done',
-  label,
-  state,
-  times: 0,
-  done: true,
-  ...more,
-});
 
 export const beginner: Guide = {
   id: 'beginner',
