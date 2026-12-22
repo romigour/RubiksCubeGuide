@@ -3,7 +3,7 @@ import { SOLVED, paint, parse } from '../engine/cube';
 import { NOT_FINISHED } from './intermediate';
 import { lastCases, lastEntries } from './lastLayer';
 import { allPairs } from './pairs';
-import { CENTERS, act, before, color, cross, done, floor2, formula, keep, yellowFace } from './states';
+import { CENTERS, CORNERS_LATER, act, before, color, cross, done, floor2, formula, has, keep, yellowFace } from './states';
 import type { Guide, Part } from './types';
 import { faceCases, faceEntries } from './yellowFace';
 
@@ -24,7 +24,7 @@ const directCross: Part = {
     state: cross,
     look: 'below',
   },
-  question: 'Cherche un bord blanc qui n’est pas encore à sa place. Où est-il ?',
+  question: 'Cherche un bord blanc qui n’est pas encore à sa place, d’abord en haut. Où est-il ?',
   look: 'right',
   free: ['pivot', 'top'],
   cases: [
@@ -49,8 +49,9 @@ const directCross: Part = {
     act('bottom-other', 'En bas, blanc vers le sol', paint(CENTERS, { 'DF.D': 'W', 'DF.F': 'K' }), drop, {
       look: 'below',
       hint: 'Mais pas sous sa couleur',
-      when: (cube) => color(cube, 'DF.F') !== 'G',
-      place: ['Tiens ce bord devant toi, en bas.', 'Le mouvement va le faire remonter.'],
+      // un bord blanc au-dessus prendrait sa place : on reviendrait au même point
+      when: (cube) => color(cube, 'DF.F') !== 'G' && !has(cube, 'UF', 'W'),
+      place: ['Tiens ce bord devant toi, en bas.', 'Tourne le dessus pour avoir, devant en haut, un bord sans blanc.', 'Le mouvement va faire remonter le tien.'],
     }),
   ],
   entries: [
@@ -96,12 +97,13 @@ export const expert: Guide = {
             look: 'right',
           },
           question: 'Regarde seulement les bords jaunes du dessus, pas les coins. Que forment-ils ?',
+          greys: CORNERS_LATER,
           look: 'topBand',
           free: ['pivot'],
           cases: [done('Tout est jaune', yellowFace), ...faceCases],
           entries: ['done', ...faceEntries],
           check: { text: 'Le dessus est entièrement jaune.', state: yellowFace, look: 'right' },
-          impossible: 'Si tu vois une seule branche jaune, ou trois, une pièce a été remontée à l’envers.',
+          impossible: 'Si tu vois une seule branche jaune, ou trois, une pièce a été remontée à l’envers. Si aucun dessin ne va, même en faisant pivoter le cube, un coin a été tourné sur lui-même.',
         },
       ],
     },
@@ -122,7 +124,7 @@ export const expert: Guide = {
           free: ['pivot', 'top'],
           cases: [done('Tout est fini', SOLVED, { hint: 'Il reste au plus à tourner le dessus' }), ...lastCases],
           entries: ['done', ...lastEntries],
-          check: { text: 'Chaque face de ton cube a une seule couleur.', state: SOLVED, look: 'right' },
+          check: { text: 'Tourne le dessus s’il le faut : chaque face de ton cube a une seule couleur.', state: SOLVED, look: 'right' },
           impossible: 'Si deux pièces seulement sont échangées, le cube a été remonté à l’envers.',
         },
       ],

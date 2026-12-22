@@ -69,6 +69,10 @@ export const done = (label: string, state: Cube, more: Partial<Case> = {}): Case
   ...more,
 });
 
+/** Sur les dessins de la face jaune, le gris répond à la question. */
+export const NOT_YELLOW = 'En gris : tout ce qui n’est pas jaune.';
+export const CORNERS_LATER = 'Les coins gris ne comptent pas encore.';
+
 const TURN_BACK: Record<number, string> = {
   1: 'Fais pivoter tout le cube d’un quart de tour vers la gauche.',
   2: 'Fais pivoter tout le cube d’un demi-tour.',

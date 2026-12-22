@@ -36,7 +36,7 @@ interface Props {
 
 export function Cases({ guide, view, justResumed, dispatch }: Props) {
   const part = partOf(guide, view);
-  const { question, entries, labels } = questionAt(part, view.path)!;
+  const { question, greys = 'Les cases grises ne comptent pas.', entries, labels } = questionAt(part, view.path)!;
   const cards = entries.map((entry) => cardOf(part, entry));
   const marked = cards.some((c) => c.picture.state.includes('K'));
   return (
@@ -57,7 +57,7 @@ export function Cases({ guide, view, justResumed, dispatch }: Props) {
           ))}
         </div>
         <div class="foot">
-          <p>Les cases grises ne comptent pas.</p>
+          <p>{greys}</p>
           {marked && <p>En bleu clair : la pièce dont on parle.</p>}
           <button type="button" class="link" onClick={() => dispatch({ t: 'none' })}>
             Aucun de ces dessins

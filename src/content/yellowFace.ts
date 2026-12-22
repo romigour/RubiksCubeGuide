@@ -1,6 +1,6 @@
 // La face jaune : une formule par dessin. Le numéro est celui du catalogue habituel, il ne s'affiche jamais.
 import { type Cube, SOLVED } from '../engine/cube';
-import { TOP_CORNERS, TOP_EDGES, act, before, color, formula, seenAs, yellowOnly } from './states';
+import { NOT_YELLOW, TOP_CORNERS, TOP_EDGES, act, before, color, formula, seenAs, yellowOnly } from './states';
 import type { Case, Entry, Group } from './types';
 
 const MOVES: readonly string[] = [
@@ -71,13 +71,13 @@ export function faceCase(rank: number, label = '', more: Partial<Case> = {}): Ca
 
 /** Les sept cas où la croix jaune est déjà faite. */
 export const crossCases: readonly Case[] = [
-  faceCase(27, 'Un coin, devant à gauche'),
-  faceCase(26, 'Un coin, au fond à droite'),
-  faceCase(23, 'Deux coins devant'),
-  faceCase(24, 'Deux coins à droite'),
-  faceCase(25, 'Deux coins en diagonale'),
-  faceCase(21, 'Aucun coin', { hint: 'Deux jaunes devant, deux derrière' }),
-  faceCase(22, 'Aucun coin', { hint: 'Deux jaunes à gauche' }),
+  faceCase(27, 'Un coin, devant à gauche', { hint: 'Les autres jaunes : devant, à droite, au fond' }),
+  faceCase(26, 'Un coin, au fond à droite', { hint: 'Les autres jaunes : devant, à droite, à gauche' }),
+  faceCase(23, 'Deux coins devant', { hint: 'Les deux autres jaunes au fond' }),
+  faceCase(24, 'Deux coins à droite', { hint: 'Un autre jaune devant, un au fond' }),
+  faceCase(25, 'Deux coins en diagonale', { hint: 'Les autres jaunes : devant et à gauche' }),
+  faceCase(21, 'Aucun coin', { hint: 'Deux jaunes devant, deux au fond' }),
+  faceCase(22, 'Aucun coin', { hint: 'Deux jaunes à gauche, un devant, un au fond' }),
 ];
 
 /* ---------- Tous les cas, rangés par questions ---------- */
@@ -112,7 +112,7 @@ const HALF_TURN = `${LOOK_AGAIN} Si rien ne va, fais-le pivoter d’un demi-tour
 function shelf(id: string, label: string, question: string, cases: readonly Case[]): { group: Group; cases: Case[] } {
   const named = numbered(cases);
   return {
-    group: { id, label, picture: { state: shown(named[0]!), look: 'top' }, question, entries: named.map((c) => c.id) },
+    group: { id, label, picture: { state: shown(named[0]!), look: 'top' }, question, greys: NOT_YELLOW, entries: named.map((c) => c.id) },
     cases: named,
   };
 }
@@ -147,6 +147,7 @@ const group = (id: string, label: string, pieces: string, question: string, entr
   label,
   picture: { state: shape(pieces), look: 'top' },
   question,
+  greys: NOT_YELLOW,
   entries,
 });
 

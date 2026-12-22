@@ -35,6 +35,9 @@ function lastCase(id: LastId, label: string, more: Partial<Case> = {}): Case {
   return act(id, label, before(SOLVED, f), f, { ends: true, ...more });
 }
 
+/** Comment tenir le cube pour reconnaître ces cas. */
+export const HOLD_EDGES = 'Trois : tiens le bon au fond. Quatre : si rien ne va, fais pivoter ton cube d’un quart de tour.';
+
 /** Les quatre cas où seuls des bords restent à placer. */
 export const edgeCases: readonly Case[] = [
   lastCase('edges-right', 'Trois bords', { hint: 'Celui de devant a la couleur de droite' }),
@@ -85,8 +88,8 @@ const noSide: readonly Case[] = [
   lastCase('both-y', 'Les bords de devant et de droite'),
   lastCase('both-nb', 'Les bords de devant et du fond'),
   lastCase('both-na', 'Les bords de droite et de gauche'),
-  lastCase('both-v', 'Aucun bord', { hint: 'Celui de gauche a la couleur de droite' }),
-  lastCase('both-e', 'Aucun bord', { hint: 'Celui de gauche a la couleur de devant' }),
+  lastCase('both-v', 'Aucun bord', { hint: 'Devant : la couleur de gauche. À gauche : celle de droite.' }),
+  lastCase('both-e', 'Aucun bord', { hint: 'Devant : la couleur de droite. À gauche : celle de devant.' }),
 ];
 
 export const lastCases: readonly Case[] = [...edgeCases, ...oneSide, ...noSide];
@@ -96,7 +99,7 @@ export const lastEntries: readonly Group[] = [
     id: 'lights-four',
     label: 'Quatre côtés',
     picture: { state: looseEdges(SOLVED), look: 'topSides' },
-    question: 'Tourne le dessus pour que les phares touchent leur couleur. Combien de bords restent à placer ? S’il y en a trois, tiens le bon au fond.',
+    question: `Tourne le dessus pour que les phares touchent leur couleur. Combien de bords restent à placer ? ${HOLD_EDGES}`,
     entries: edgeCases.map((c) => c.id),
   },
   {

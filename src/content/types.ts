@@ -52,6 +52,8 @@ export interface Group {
   hint?: string;
   picture: Picture;
   question: string;
+  /** Ce que veut dire le gris ici, s'il ne veut pas dire « ne compte pas ». */
+  greys?: string;
   entries: readonly Entry[];
 }
 
@@ -69,6 +71,8 @@ export interface Part {
   look: Look;
   /** Tous les cas de la partie. */
   cases: readonly Case[];
+  /** Ce que veut dire le gris à la première question, s'il ne veut pas dire « ne compte pas ». */
+  greys?: string;
   /** Les cartes de la première question, quand il y a trop de cas pour une seule. */
   entries?: readonly Entry[];
   /** Ce que l'élève peut tourner librement avant de choisir un cas. */

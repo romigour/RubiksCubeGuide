@@ -60,9 +60,9 @@ const BOTH_UP: Record<White, Record<Place, Record<Up, string>>> = {
 };
 
 const WHITES: Record<White, { label: string; times: number }> = {
-  right: { label: 'À droite', times: 1 },
-  top: { label: 'Sur le dessus', times: 3 },
-  front: { label: 'Devant', times: 5 },
+  right: { label: 'Blanc à droite', times: 1 },
+  top: { label: 'Blanc sur le dessus', times: 3 },
+  front: { label: 'Blanc devant', times: 5 },
 };
 
 const keys = <K extends string>(record: Record<K, unknown>) => Object.keys(record) as K[];
@@ -81,6 +81,7 @@ const bothUp: Case[] = keys(BOTH_UP).flatMap((white) =>
 const bothUpGroups: Group[] = (['top', 'right', 'front'] as const).map((white) => ({
   id: `white-${white}`,
   label: WHITES[white].label,
+  hint: 'Coin et bord en haut',
   picture: { state: before(CORNER, turnCorner, WHITES[white].times), look: 'right' },
   question: 'Où est le bord qui va avec ce coin ? Regarde sa couleur du dessus.',
   entries: keys(PLACES).flatMap((place) => keys(UPS).map((up) => caseId(white, place, up))),
@@ -90,14 +91,13 @@ const bothUpGroups: Group[] = (['top', 'right', 'front'] as const).map((white) =
 
 const HOW = { good: 'Le bord est bien tourné', flipped: 'Le bord est à l’envers' };
 const DOWN = { down: 'Blanc en dessous', right: 'Blanc à droite', front: 'Blanc devant' };
-const UP_THERE = { top: 'Blanc sur le dessus', right: 'Blanc à droite', front: 'Blanc devant' };
 
 const one = (id: string, label: string, hint: string, moves: string, place?: readonly string[]): Case => {
   const f = formula(`pair-${id}`, moves);
   return act(id, label, before(PAIR, f), f, { hint, ...(place ? { place } : {}) });
 };
 const edgeHome = keys(EDGE_HOME).flatMap((white) =>
-  keys(HOW).map((how) => one(`edge-home-${white}-${how}`, UP_THERE[white], HOW[how], EDGE_HOME[white][how])),
+  keys(HOW).map((how) => one(`edge-home-${white}-${how}`, WHITES[white].label, HOW[how], EDGE_HOME[white][how])),
 );
 const cornerHomeUp = keys(CORNER_HOME).flatMap((white) =>
   keys(UPS).map((up) =>
@@ -145,7 +145,7 @@ const base: Part = {
     state: before(PAIR, formula('example', "R U R'")),
     look: 'right',
   },
-  question: 'Où est le blanc de ce coin ?',
+  question: 'Où est le bord de ce coin ? S’il est en haut lui aussi, regarde le blanc du coin.',
   look: 'right',
   free: ['pivot', 'top'],
   cases: [
@@ -156,14 +156,14 @@ const base: Part = {
       place: [
         'Tiens ce bord devant toi, à droite.',
         'Tourne le dessus pour mettre ton coin blanc au fond, à gauche.',
-        'La formule va faire remonter le bord.',
+        'La formule va faire remonter le bord. Continue ensuite avec cette même paire.',
       ],
     }),
     act('corner-stuck', 'Plus de coin blanc en haut', mark(cross, 'DFR'), lift, {
       hint: 'Mais une paire n’est pas finie',
       when: (cube) =>
         !TOP_CORNERS.some((c) => has(cube, c, 'W')) && !(isSolved(cube, 'DFR') && isSolved(cube, 'FR')),
-      place: ['Tiens devant toi, à droite, une paire qui n’est pas finie.', 'La formule va faire remonter son coin.'],
+      place: ['Tiens devant toi, à droite, une paire qui n’est pas finie.', 'La formule va faire remonter son coin. Continue ensuite avec cette même paire.'],
     }),
   ],
   entries: ['done', ...bothUpGroups, 'edge-stuck', 'corner-stuck'],
@@ -201,11 +201,11 @@ export const allPairs: Part = {
     ...cornerHomeIn,
     act('edge-stuck', 'Le bord est à une autre place', mark(cross, 'UBL', 'FR'), lift, {
       when: (cube) =>
-        !own(cube, 'FR', 'GO') && ['UBL', 'DFL', 'DBL', 'DBR'].some((corner) => together(cube, corner, 'FR')),
+        !own(cube, 'FR', 'GO') && ['UBL', 'DFR', 'DFL', 'DBL', 'DBR'].some((corner) => together(cube, corner, 'FR')),
       place: [
         'Tiens ce bord devant toi, à droite.',
         'Si son coin blanc est en haut, tourne le dessus pour le mettre au fond, à gauche.',
-        'La formule va faire remonter le bord.',
+        'La formule va faire remonter le bord. Continue ensuite avec cette même paire.',
       ],
     }),
     act('corner-stuck', 'Le coin est en bas, à une autre place', mark(cross, 'DFR'), lift, {
@@ -213,13 +213,13 @@ export const allPairs: Part = {
       place: [
         'Tiens ce coin devant toi, en bas à droite.',
         'Tourne le dessus pour avoir au-dessus de lui un coin qui a du jaune.',
-        'La formule va le faire remonter.',
+        'La formule va le faire remonter. Continue ensuite avec cette même paire.',
       ],
     }),
   ],
   entries: [
     'done',
-    ...bothUpGroups.map((g) => ({ ...g, label: UP_THERE[g.id.slice(6) as White], hint: 'Coin et bord en haut' })),
+    ...bothUpGroups,
     {
       id: 'edge-home',
       label: 'Le bord est déjà à sa place',
@@ -231,7 +231,7 @@ export const allPairs: Part = {
     {
       id: 'corner-home',
       label: 'Le coin est déjà à sa place',
-      hint: 'Même s’il est mal tourné',
+      hint: 'Son bord est en haut, ou juste au-dessus de lui',
       picture: { state: cornerAtHome, look: 'right' },
       question: 'Où est le bord qui va avec ?',
       entries: [

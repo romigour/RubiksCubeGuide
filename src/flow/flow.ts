@@ -101,6 +101,7 @@ export const caseOf = (guide: Guide, view: Spot & { caseId: string }): Case =>
   partOf(guide, view).cases.find((c) => c.id === view.caseId)!;
 
 export interface Question {
+  greys?: string | undefined;
   question: string;
   entries: readonly Entry[];
   /** Les réponses données jusqu'ici. */
@@ -109,11 +110,11 @@ export interface Question {
 
 /** La question posée après ces réponses, ou null si ce chemin n'existe pas. */
 export function questionAt(part: Part, path: readonly string[] = []): Question | null {
-  let asked: Question = { question: part.question, entries: part.entries ?? part.cases.map((c) => c.id), labels: [] };
+  let asked: Question = { question: part.question, greys: part.greys, entries: part.entries ?? part.cases.map((c) => c.id), labels: [] };
   for (const id of path) {
     const group = asked.entries.find((e) => typeof e !== 'string' && e.id === id);
     if (!group || typeof group === 'string') return null;
-    asked = { question: group.question, entries: group.entries, labels: [...asked.labels, group.label] };
+    asked = { question: group.question, greys: group.greys, entries: group.entries, labels: [...asked.labels, group.label] };
   }
   return asked;
 }

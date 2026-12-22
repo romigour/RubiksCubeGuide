@@ -1,9 +1,9 @@
 // Le guide intermédiaire : des paires au lieu de deux étages séparés, puis quatre étapes d'une formule chacune.
 import { type Cube, SOLVED, paint, parse } from '../engine/cube';
 import { beginner } from './beginner';
-import { LAST_MOVES, edgeCases } from './lastLayer';
+import { HOLD_EDGES, LAST_MOVES, edgeCases } from './lastLayer';
 import { pairs } from './pairs';
-import { CENTERS, TOP_EDGES, act, before, cross, done, floor2, formula, yellowCross, yellowFace } from './states';
+import { CENTERS, CORNERS_LATER, NOT_YELLOW, TOP_EDGES, act, before, cross, done, floor2, formula, yellowCross, yellowFace } from './states';
 import type { Guide } from './types';
 import { crossCases } from './yellowFace';
 
@@ -51,6 +51,7 @@ export const intermediate: Guide = {
             look: 'right',
           },
           question: 'Regarde les bords jaunes du dessus. Fais pivoter ton cube pour retrouver un de ces dessins.',
+          greys: CORNERS_LATER,
           look: 'top',
           free: ['pivot'],
           cases: [
@@ -77,6 +78,7 @@ export const intermediate: Guide = {
             look: 'right',
           },
           question: 'Regarde le jaune des coins, dessus et sur les côtés. Fais pivoter ton cube pour retrouver un de ces dessins.',
+          greys: NOT_YELLOW,
           look: 'topBand',
           free: ['pivot'],
           cases: [
@@ -138,7 +140,7 @@ export const intermediate: Guide = {
             state: cornersPlaced,
             look: 'topSides',
           },
-          question: 'Combien de bords ne sont pas à leur place ? S’il y en a trois, tiens le bon au fond.',
+          question: `Combien de bords ne sont pas à leur place ? ${HOLD_EDGES}`,
           look: 'topSides',
           free: ['pivot', 'top'],
           cases: [done('Aucun, tout est fini', SOLVED), ...edgeCases],
