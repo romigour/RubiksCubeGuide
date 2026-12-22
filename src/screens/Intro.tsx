@@ -4,7 +4,7 @@ import { sentence } from '../content/phrases';
 import { CubeStage } from '../cube3d/CubeStage';
 import { CubeDrawing } from '../draw/CubeDrawing';
 import { Picto } from '../draw/Picto';
-import { type Cube, type Move, SOLVED } from '../engine/cube';
+import { type Cube, type Move, SOLVED, movesCenters } from '../engine/cube';
 import { INTRO_PAGES } from '../flow/flow';
 import { type Dispatch, Frame, Main, Title } from './Frame';
 
@@ -13,6 +13,8 @@ const CENTERS: Cube = SOLVED.map((color, i) => (i % 9 === 4 ? color : 'X'));
 const PAGES = [
   {
     title: 'Les centres ne bougent jamais',
+    // dès que la colonne du milieu tourne, ce titre serait faux
+    titleWhenMoving: 'Les centres sont tes repères',
     text: ['Le centre donne la couleur de sa face.', 'Centre vert : ici, tout finira en vert.'],
     cube: CENTERS,
   },
@@ -57,6 +59,7 @@ function Gestures({ gestures }: { gestures: readonly Move[] }) {
 
 export function Intro({ page, gestures, dispatch }: { page: number; gestures: readonly Move[]; dispatch: Dispatch }) {
   const sheet = PAGES[page];
+  const centersMove = gestures.some(movesCenters);
   return (
     <Frame ground="white" title={`Les bases, ${page + 1} sur ${INTRO_PAGES}`} dispatch={dispatch} right={{ label: 'Passer', action: { t: 'skip' } }}>
       {sheet ? (
@@ -65,7 +68,7 @@ export function Intro({ page, gestures, dispatch }: { page: number; gestures: re
             <CubeDrawing cube={sheet.cube} look="right" label="Un cube, jaune en haut" />
           </div>
           <main class="panel">
-            <Title>{sheet.title}</Title>
+            <Title>{(centersMove && sheet.titleWhenMoving) || sheet.title}</Title>
             {sheet.text.map((line) => (
               <p key={line}>{line}</p>
             ))}

@@ -54,6 +54,8 @@ test('chaque niveau garde sa progression, et l’application rouvre sur le derni
   expect(screen.getByRole('button', { name: 'Reprendre à l’étape 4' })).toBeTruthy();
   tap('Expert');
   tap('Commencer');
+  expect(heading()).toBe('Un dessin, un geste');
+  tap('J’ai compris');
   tap('C’est parti');
   save(state());
   cleanup();
@@ -129,6 +131,25 @@ test('les bases montrent les gestes du niveau', () => {
   expect(gestures('beginner').join()).not.toContain('colonne');
   expect(gestures('intermediate')).toHaveLength(10);
   expect(gestures('expert').join()).toContain('Monte les deux colonnes de gauche');
+});
+
+test('« Les centres ne bougent jamais » n’est dit que là où c’est vrai', () => {
+  const title = (level: string) => {
+    open({ ...ready, level, view: { v: 'intro', page: 0 } });
+    const said = heading();
+    cleanup();
+    return said;
+  };
+  expect(title('beginner')).toBe('Les centres ne bougent jamais');
+  expect(title('intermediate')).toBe('Les centres sont tes repères');
+  expect(title('expert')).toBe('Les centres sont tes repères');
+});
+
+test('l’expert annonce le vrai nombre de formules', () => {
+  const formulas = new Set(expert.steps.flatMap((s) => s.parts.flatMap((p) => p.cases.flatMap((c) => (c.formula ? [c.formula.moves.join()] : [])))));
+  const said = Number(expert.summary.match(/\d+/)![0]);
+  expect(formulas.size).toBeGreaterThanOrEqual(said);
+  expect(formulas.size).toBeLessThan(said + 20);
 });
 
 test('quand les centres bougent, l’écran prévient', () => {

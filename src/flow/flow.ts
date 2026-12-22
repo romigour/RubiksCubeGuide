@@ -42,6 +42,8 @@ export type View =
 export interface Progress {
   resume: View | null;
   brokenOnce: boolean;
+  /** Les bases ont été vues à ce niveau : chacun a ses gestes. */
+  introSeen: boolean;
 }
 
 export interface AppState {
@@ -79,6 +81,7 @@ export type Action =
   | { t: 'goTo'; step: number | 'finished'; part: number };
 
 export const INTRO_PAGES = 3;
+const GESTURES_PAGE = INTRO_PAGES - 1;
 export const CORNERS = 4;
 
 export const initial: AppState = {
@@ -245,7 +248,9 @@ function nextView(guide: Guide, state: AppState, action: Action): View {
   const { view } = state;
   switch (action.t) {
     case 'start':
-      return state.introSeen ? FIRST_GOAL : { v: 'intro', page: 0 };
+      if (state.introSeen) return FIRST_GOAL;
+      // qui vient d'un autre niveau connaît déjà les bases, mais pas les gestes de celui-ci
+      return { v: 'intro', page: Object.values(state.others).some((o) => o.introSeen) ? GESTURES_PAGE : 0 };
     case 'intro':
       return { v: 'intro', page: 0 };
     case 'resume':
@@ -287,8 +292,9 @@ function nextView(guide: Guide, state: AppState, action: Action): View {
 
 /** Un autre niveau : on range la position de celui-ci et on reprend celle de l'autre, depuis l'accueil. */
 function changeLevel(state: AppState, id: string): AppState {
-  const { level, resume, brokenOnce, others } = state;
-  const { [id]: mine = { resume: null, brokenOnce: false }, ...rest } = { ...others, [level]: { resume, brokenOnce } };
+  const { level, resume, introSeen, brokenOnce, others } = state;
+  const fresh: Progress = { resume: null, introSeen: false, brokenOnce: false };
+  const { [id]: mine = fresh, ...rest } = { ...others, [level]: { resume, introSeen, brokenOnce } };
   return { ...state, ...mine, level: id, others: rest, view: { v: 'home' }, justResumed: false };
 }
 

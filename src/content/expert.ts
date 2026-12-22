@@ -77,7 +77,7 @@ const directCross: Part = {
 export const expert: Guide = {
   id: 'expert',
   title: 'Expert',
-  summary: 'Le moins de mouvements possible, en quatre étapes. À prendre petit à petit : il y a 78 formules.',
+  summary: 'La plus courte des trois méthodes, en quatre étapes. À apprendre petit à petit : il y a près de 120 formules.',
   gestures: parse("R R' U U' F F' M M' r r' l l'"),
   broken: NOT_FINISHED,
   steps: [

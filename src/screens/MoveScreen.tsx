@@ -4,7 +4,7 @@ import { lower, sentence } from '../content/phrases';
 import type { Guide } from '../content/types';
 import { CubeStage } from '../cube3d/CubeStage';
 import { FormulaStrip } from '../draw/Picto';
-import { type Move, applyMoves, invert } from '../engine/cube';
+import { type Move, applyMoves, invert, movesCenters } from '../engine/cube';
 import { cubeFor } from '../flow/cubeFor';
 import { CORNERS, type MoveView, caseOf, movesOf, partOf } from '../flow/flow';
 import { type Dispatch, Frame, LastMove, Main, Title } from './Frame';
@@ -59,7 +59,6 @@ export function MoveScreen({ guide, view, justResumed, dispatch, once }: Props) 
   const text = sentence(move);
   const { bar, name, count } = headings(guide, view, moves.length);
   const last = lastDone(guide, view);
-  const centersMove = /[Mrl]/.test(move);
   const warning = part.corners?.warnings[view.topTurn ? 'topTurn' : 'formula'];
 
   const show = (to: number) => (to === rank ? setReplay((n) => n + 1) : setPeek({ view, rank: to }));
@@ -82,7 +81,7 @@ export function MoveScreen({ guide, view, justResumed, dispatch, once }: Props) 
         <Title>{text}</Title>
         {justResumed && !undoing && last && <LastMove move={last} />}
         {warning && <p class="tip warning">{warning}</p>}
-        {!justResumed && centersMove && <p class="tip extra">Les centres bougent aussi, c’est normal.</p>}
+        {!justResumed && movesCenters(move) && <p class="tip extra">Les centres bougent aussi, c’est normal.</p>}
         {!justResumed && !undoing && !view.topTurn && moves.length <= 6 && formula?.tip && <p class="tip extra">{formula.tip}</p>}
         <div class="actions">
           <button type="button" class="round soft" aria-label="Revoir le mouvement" onClick={() => setReplay((n) => n + 1)}>

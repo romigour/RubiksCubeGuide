@@ -156,3 +156,6 @@ export function scramble(random: () => number, length = 30): Move[] {
   const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)]!;
   return Array.from({ length }, () => `${pick(FACES)}${pick(['', "'", '2'] as const)}` as Move);
 }
+
+/** Vrai si ce mouvement emmène des centres : la colonne du milieu tourne. */
+export const movesCenters = (move: Move): boolean => /^[Mrl]/.test(move);

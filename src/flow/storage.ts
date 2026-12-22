@@ -60,6 +60,7 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 
 const progressOf = (guide: Guide, saved: Record<string, unknown>): Progress => ({
   resume: exists(guide, saved.resume) ? saved.resume : null,
+  introSeen: saved.introSeen === true,
   brokenOnce: saved.brokenOnce === true,
 });
 
@@ -78,7 +79,6 @@ export function load(guides: readonly Guide[], store: () => Storage = phone): Ap
     return {
       ...initial,
       ...progressOf(guide, isObject(mine) ? mine : {}),
-      introSeen: saved.introSeen === true,
       level: guide.id,
       others: Object.fromEntries(
         guides.flatMap((g) => {

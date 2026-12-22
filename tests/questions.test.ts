@@ -72,18 +72,36 @@ test('« Aucun de ces dessins » en profondeur : regarder encore, ou revoir la r
 test('chaque niveau garde sa position', () => {
   const moving = run(cases, pick('dot'), next, next);
   const elsewhere = run(moving, { t: 'home' }, { t: 'level', id: 'tiny' });
-  expect(elsewhere).toMatchObject({ level: 'tiny', view: { v: 'home' }, resume: null, introSeen: true, brokenOnce: false });
-  const working = run(elsewhere, { t: 'start' }, next);
+  expect(elsewhere).toMatchObject({ level: 'tiny', view: { v: 'home' }, resume: null, introSeen: false, brokenOnce: false });
+  const working = run(elsewhere, { t: 'start' }, next, next);
   const returned = run(working, { t: 'level', id: 'beginner' });
   expect(returned.resume).toEqual(moving.view);
   expect(run(returned, { t: 'level', id: 'tiny' }).resume).toEqual(working.view);
   expect(run(returned, { t: 'level', id: 'beginner' }).resume).toEqual(moving.view);
 });
 
+test('un nouveau niveau montre d’abord ses gestes, une seule fois', () => {
+  const elsewhere = run(ready, { t: 'level', id: 'tiny' });
+  const gestures = run(elsewhere, { t: 'start' });
+  expect(gestures.view).toEqual({ v: 'intro', page: 2 });
+  for (const leave of [next, { t: 'skip' } as Action]) {
+    const started = run(gestures, leave);
+    expect(started.view).toEqual({ v: 'goal', step: 0, part: 0 });
+    expect(run(started, { t: 'home' }, { t: 'start' }).view).toEqual({ v: 'goal', step: 0, part: 0 });
+    const store = memory();
+    save(run(started, { t: 'level', id: 'beginner' }), store);
+    const opened = load([beginner, tiny], store);
+    expect(run(opened, { t: 'start' }).view).toEqual({ v: 'goal', step: 0, part: 0 });
+    expect(run(opened, { t: 'level', id: 'tiny' }, { t: 'start' }).view).toEqual({ v: 'goal', step: 0, part: 0 });
+  }
+  // quelqu'un qui commence directement par ce niveau lit toutes les bases
+  expect(run(initial, { t: 'level', id: 'tiny' }, { t: 'start' }).view).toEqual({ v: 'intro', page: 0 });
+});
+
 test('tout se retrouve à la réouverture : le niveau, sa position et celle des autres', () => {
   const store = memory();
   const inBeginner = [{ t: 'goTo', step: 3, part: 0 }, next, pick('dot'), next].reduce((s, a) => reduce(beginner, s, a as Action), ready);
-  const there = run(inBeginner, { t: 'level', id: 'tiny' }, { t: 'start' }, next, pick('branches'), pick('no'));
+  const there = run(inBeginner, { t: 'level', id: 'tiny' }, { t: 'start' }, next, next, pick('branches'), pick('no'));
   save(there, store);
   const opened = load([beginner, tiny], store);
   expect(opened).toMatchObject({ level: 'tiny', view: { v: 'home' }, resume: there.view, introSeen: true });
@@ -108,7 +126,7 @@ test('un niveau ou une question inconnus ne bloquent rien', () => {
   expect(saved(asked, { level: 'disparu' })).toMatchObject({ level: 'beginner', resume: null });
   expect(saved(asked, { others: 7 }).others).toEqual({});
   expect(saved(asked, { others: { beginner: { resume: { v: 'move', step: 99 } }, disparu: { resume: asked } } }).others).toEqual({
-    beginner: { resume: null, brokenOnce: false },
+    beginner: { resume: null, introSeen: false, brokenOnce: false },
   });
 });
 
