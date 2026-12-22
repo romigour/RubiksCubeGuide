@@ -5,7 +5,7 @@ import { LAST_MOVES, edgeCases } from './lastLayer';
 import { pairs } from './pairs';
 import { CENTERS, TOP_EDGES, act, before, cross, done, floor2, formula, yellowCross, yellowFace } from './states';
 import type { Guide } from './types';
-import { faceCase } from './yellowFace';
+import { crossCases } from './yellowFace';
 
 /** Le conseil quand le cube n'est pas fini, là où aucune étape ne demande de le garder immobile. */
 export const NOT_FINISHED: Guide['broken'] = {
@@ -81,13 +81,7 @@ export const intermediate: Guide = {
           free: ['pivot'],
           cases: [
             done('Tout est jaune', yellowFace),
-            faceCase(27, 'Un coin, devant à gauche'),
-            faceCase(26, 'Un coin, au fond à droite'),
-            faceCase(23, 'Deux coins devant'),
-            faceCase(24, 'Deux coins à droite'),
-            faceCase(25, 'Deux coins en diagonale'),
-            faceCase(21, 'Aucun coin', { hint: 'Deux jaunes devant, deux derrière' }),
-            faceCase(22, 'Aucun coin', { hint: 'Deux jaunes à gauche' }),
+            ...crossCases,
           ],
           check: { text: 'Le dessus est entièrement jaune.', state: yellowFace, look: 'right' },
           impossible: 'Si aucun dessin ne va, même en faisant pivoter le cube, un coin a été tourné sur lui-même.',

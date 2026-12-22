@@ -6,10 +6,10 @@ export function fits(cube: Cube, state: Cube): boolean {
   return state.every((color, i) => color === 'X' || color === 'K' || color === cube[i]);
 }
 
-/** Vrai si ce vrai cube, tenu ainsi, est dans ce cas. */
+/** Vrai si ce vrai cube, tenu ainsi, ressemble au dessin de ce cas. */
 export function matches(cube: Cube, c: Case): boolean {
   const seen = normalize(cube);
-  return fits(seen, c.state) && (c.when?.(seen) ?? true);
+  return fits(seen, c.seen ?? c.state) && (c.when?.(seen) ?? true);
 }
 
 /** Étape 7 : où est le jaune du coin devant à droite. */

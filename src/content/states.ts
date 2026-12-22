@@ -1,5 +1,5 @@
 // Les outils communs aux guides : états de cube calculés, conditions, formules et cas.
-import { type Color, type Cube, FACELETS, type Face, SOLVED, applyMoves, index, invert, paint, parse } from '../engine/cube';
+import { type Color, type Cube, FACELETS, type Face, SOLVED, applyMoves, index, invert, normalize, paint, parse, pivot } from '../engine/cube';
 import type { Case, Formula } from './types';
 
 /* ---------- États ---------- */
@@ -68,3 +68,19 @@ export const done = (label: string, state: Cube, more: Partial<Case> = {}): Case
   done: true,
   ...more,
 });
+
+const TURN_BACK: Record<number, string> = {
+  1: 'Fais pivoter tout le cube d’un quart de tour vers la gauche.',
+  2: 'Fais pivoter tout le cube d’un demi-tour.',
+  3: 'Fais pivoter tout le cube d’un quart de tour vers la droite.',
+};
+
+/** Le même cas, reconnu dans la position voulue. Si la formule se tient autrement, on dit comment pivoter ensuite. */
+export function seenAs(c: Case, wanted: (cube: Cube) => boolean): Case {
+  for (const turns of [0, 1, 2, 3]) {
+    const seen = normalize(pivot(c.state, turns));
+    if (!wanted(seen)) continue;
+    return turns === 0 ? c : { ...c, seen, place: [TURN_BACK[4 - turns]!, 'Tu dois retrouver ce dessin.'] };
+  }
+  throw new Error(`« ${c.label} » ne se tient jamais comme demandé`);
+}
