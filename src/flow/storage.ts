@@ -1,6 +1,6 @@
 // La progression, gardée sur le téléphone. Au moindre doute sur ce qui est lu, on repart de l'accueil.
 import type { Guide } from '../content/types';
-import { type AppState, CORNERS, type View, initial } from './flow';
+import { type AppState, CORNERS, type Progress, type View, initial, questionAt } from './flow';
 
 export const KEY = 'cube-guide:v1';
 
@@ -18,6 +18,10 @@ function exists(guide: Guide, saved: unknown): saved is View {
   const part = parts[view.part as number]!;
   const chosen = part.cases.find((c) => c.id === view.caseId);
 
+  const path = view.path ?? [];
+  const asked = Array.isArray(path) ? questionAt(part, path) : null;
+  const reached = asked?.entries.includes(view.caseId as string) === true;
+
   const turns = view.turns as unknown[];
   const turnsFit = (min: number, max: number) =>
     Array.isArray(turns) &&
@@ -33,12 +37,12 @@ function exists(guide: Guide, saved: unknown): saved is View {
     case 'grip':
       return part.corners !== undefined;
     case 'cases':
-      return turnsFit(0, CORNERS - 1);
+      return asked !== null && turnsFit(0, CORNERS - 1);
     case 'place':
-      return chosen?.place !== undefined;
+      return reached && chosen?.place !== undefined;
     case 'move':
     case 'undo': {
-      if (!chosen || !turnsFit(1, CORNERS) || (part.corners && turns.at(-1) !== chosen.id)) return false;
+      if (!chosen || !reached || !turnsFit(1, CORNERS) || (part.corners && turns.at(-1) !== chosen.id)) return false;
       if (view.topTurn === true) return part.corners !== undefined && view.v === 'move' && view.rep === 0 && view.index === 0;
       return (
         view.topTurn === false &&
@@ -52,26 +56,45 @@ function exists(guide: Guide, saved: unknown): saved is View {
   }
 }
 
-/** La dernière progression enregistrée. S'ouvre toujours sur l'accueil. */
-export function load(guide: Guide, store: () => Storage = phone): AppState {
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+const progressOf = (guide: Guide, saved: Record<string, unknown>): Progress => ({
+  resume: exists(guide, saved.resume) ? saved.resume : null,
+  brokenOnce: saved.brokenOnce === true,
+});
+
+/**
+ * La dernière progression enregistrée. S'ouvre toujours sur l'accueil.
+ * La première version de l'application n'avait qu'un guide : sans niveau enregistré, c'est donc le premier.
+ */
+export function load(guides: readonly Guide[], store: () => Storage = phone): AppState {
   try {
     const saved: unknown = JSON.parse(store().getItem(KEY) ?? 'null');
-    if (typeof saved !== 'object' || saved === null) return initial;
-    const { resume, introSeen, brokenOnce } = saved as Partial<AppState>;
+    if (!isObject(saved)) return initial;
+    const others = isObject(saved.others) ? saved.others : {};
+    const known = guides.find((g) => g.id === saved.level);
+    const guide = known ?? guides[0]!;
+    const mine = known || saved.level === undefined ? saved : others[guide.id];
     return {
       ...initial,
-      resume: exists(guide, resume) ? resume : null,
-      introSeen: introSeen === true,
-      brokenOnce: brokenOnce === true,
+      ...progressOf(guide, isObject(mine) ? mine : {}),
+      introSeen: saved.introSeen === true,
+      level: guide.id,
+      others: Object.fromEntries(
+        guides.flatMap((g) => {
+          const theirs = others[g.id];
+          return g !== guide && isObject(theirs) ? [[g.id, progressOf(g, theirs)]] : [];
+        }),
+      ),
     };
   } catch {
     return initial;
   }
 }
 
-export function save({ resume, introSeen, brokenOnce }: AppState, store: () => Storage = phone): void {
+export function save({ level, resume, introSeen, brokenOnce, others }: AppState, store: () => Storage = phone): void {
   try {
-    store().setItem(KEY, JSON.stringify({ resume, introSeen, brokenOnce }));
+    store().setItem(KEY, JSON.stringify({ level, resume, introSeen, brokenOnce, others }));
   } catch {
     // stockage plein ou interdit : l'application continue sans mémoire
   }

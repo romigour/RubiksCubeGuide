@@ -1,5 +1,5 @@
 // Le parcours entre les écrans, sous forme de fonction pure : un état, une action, un nouvel état.
-import type { Case, CornerTurn, Guide, Part } from '../content/types';
+import type { Case, CornerTurn, Entry, Guide, Part } from '../content/types';
 import type { Move } from '../engine/cube';
 
 export interface Spot {
@@ -7,7 +7,12 @@ export interface Spot {
   part: number;
 }
 
-export type MoveView = Spot & {
+/** Les réponses déjà données, quand les cas sont rangés sous plusieurs questions. */
+interface Asked {
+  path?: readonly string[];
+}
+
+export type MoveView = Spot & Asked & {
   /** undo : on défait les mouvements déjà joués de la répétition en cours. */
   v: 'move' | 'undo';
   caseId: string;
@@ -20,18 +25,29 @@ export type MoveView = Spot & {
   topTurn: boolean;
 };
 
+export type CasesView = Spot & Asked & { v: 'cases'; turns: readonly CornerTurn[] };
+
 export type View =
   | { v: 'home' }
   | { v: 'intro'; page: number }
   | (Spot & { v: 'goal' | 'grip' | 'prepare' | 'check' })
-  | (Spot & { v: 'cases'; turns: readonly CornerTurn[] })
-  | (Spot & { v: 'place'; caseId: string })
+  | CasesView
+  | (Spot & Asked & { v: 'place'; caseId: string })
   | MoveView
   | { v: 'lost' | 'none'; from: View }
   | { v: 'broken'; again: boolean }
   | { v: 'finished' };
 
+/** Ce que chaque niveau garde pour lui. */
+export interface Progress {
+  resume: View | null;
+  brokenOnce: boolean;
+}
+
 export interface AppState {
+  /** Le niveau affiché, et ce que les autres ont gardé. */
+  level: string;
+  others: Readonly<Record<string, Progress>>;
   view: View;
   /** Dernier écran de travail, pour reprendre exactement là. */
   resume: View | null;
@@ -56,15 +72,18 @@ export type Action =
         | 'home'
         | 'intro'
         | 'skip'
+        | 'up'
         | 'back';
     }
-  | { t: 'pick'; id: string }
+  | { t: 'pick' | 'level'; id: string }
   | { t: 'goTo'; step: number | 'finished'; part: number };
 
 export const INTRO_PAGES = 3;
 export const CORNERS = 4;
 
 export const initial: AppState = {
+  level: 'beginner',
+  others: {},
   view: { v: 'home' },
   resume: null,
   justResumed: false,
@@ -77,6 +96,26 @@ const FIRST_GOAL: View = { v: 'goal', step: 0, part: 0 };
 export const partOf = (guide: Guide, spot: Spot): Part => guide.steps[spot.step]!.parts[spot.part]!;
 export const caseOf = (guide: Guide, view: Spot & { caseId: string }): Case =>
   partOf(guide, view).cases.find((c) => c.id === view.caseId)!;
+
+export interface Question {
+  question: string;
+  entries: readonly Entry[];
+  /** Les réponses données jusqu'ici. */
+  labels: readonly string[];
+}
+
+/** La question posée après ces réponses, ou null si ce chemin n'existe pas. */
+export function questionAt(part: Part, path: readonly string[] = []): Question | null {
+  let asked: Question = { question: part.question, entries: part.entries ?? part.cases.map((c) => c.id), labels: [] };
+  for (const id of path) {
+    const group = asked.entries.find((e) => typeof e !== 'string' && e.id === id);
+    if (!group || typeof group === 'string') return null;
+    asked = { question: group.question, entries: group.entries, labels: [...asked.labels, group.label] };
+  }
+  return asked;
+}
+
+const answered = (path: readonly string[] | undefined): Asked => (path?.length ? { path } : {});
 
 /** La formule affichée par un écran de mouvement. */
 export function movesOf(guide: Guide, view: MoveView): readonly Move[] {
@@ -100,9 +139,10 @@ const lookAgain = (guide: Guide, spot: Spot): View =>
     ? { v: 'prepare', ...spotOf(spot) }
     : { v: 'cases', ...spotOf(spot), turns: [] };
 
-const firstMove = (spot: Spot, caseId: string, turns: readonly CornerTurn[] = [], topTurn = false): MoveView => ({
+const firstMove = (spot: Spot & Asked, caseId: string, turns: readonly CornerTurn[] = [], topTurn = false): MoveView => ({
   v: 'move',
   ...spotOf(spot),
+  ...answered(spot.path),
   caseId,
   rep: 0,
   index: 0,
@@ -116,6 +156,7 @@ function nextMove(guide: Guide, view: MoveView): View {
   if (view.topTurn)
     return view.turns.length >= CORNERS ? { v: 'finished' } : { v: 'cases', ...spotOf(view), turns: view.turns };
   if (view.rep + 1 < caseOf(guide, view).times) return { ...view, rep: view.rep + 1, index: 0 };
+  if (caseOf(guide, view).ends) return { v: 'check', ...spotOf(view) };
   return partOf(guide, view).corners ? firstMove(view, view.caseId, view.turns, true) : lookAgain(guide, view);
 }
 
@@ -132,9 +173,8 @@ function next(guide: Guide, view: View): View {
     case 'undo':
       return nextMove(guide, view);
     case 'check':
-      return view.part + 1 < guide.steps[view.step]!.parts.length
-        ? { v: 'goal', step: view.step, part: view.part + 1 }
-        : { v: 'goal', step: view.step + 1, part: 0 };
+      if (view.part + 1 < guide.steps[view.step]!.parts.length) return { v: 'goal', step: view.step, part: view.part + 1 };
+      return view.step + 1 < guide.steps.length ? { v: 'goal', step: view.step + 1, part: 0 } : { v: 'finished' };
     case 'broken':
       return FIRST_GOAL;
     default:
@@ -145,12 +185,17 @@ function next(guide: Guide, view: View): View {
 function pick(guide: Guide, view: View, id: string): View {
   if (view.v !== 'cases') return view;
   const part = partOf(guide, view);
-  const chosen = part.cases.find((c) => c.id === id);
-  if (!chosen) return view;
+  const entry = questionAt(part, view.path)?.entries.find((e) => (typeof e === 'string' ? e : e.id) === id);
+  if (entry === undefined) return view;
+  if (typeof entry !== 'string') return { ...view, path: [...(view.path ?? []), id] };
+  const chosen = part.cases.find((c) => c.id === id)!;
   if (part.corners) return firstMove(view, id, [...view.turns, id as CornerTurn], chosen.times === 0);
   if (chosen.done) return { v: 'check', ...spotOf(view) };
-  return chosen.place ? { v: 'place', ...spotOf(view), caseId: id } : firstMove(view, id);
+  return chosen.place ? { v: 'place', ...spotOf(view), ...answered(view.path), caseId: id } : firstMove(view, id);
 }
+
+/** La question d'avant, en oubliant la dernière réponse. */
+const questionBefore = ({ path = [], ...view }: CasesView): CasesView => ({ ...view, ...answered(path.slice(0, -1)) });
 
 /** L'écran d'avant. Un mouvement commencé ne se quitte pas : le vrai cube n'a pas reculé, lui. */
 function back(guide: Guide, view: View): View {
@@ -166,9 +211,11 @@ function back(guide: Guide, view: View): View {
     case 'prepare':
       return { v: 'goal', ...spotOf(view) };
     case 'cases':
+      if (view.path?.length) return questionBefore(view);
       if (view.turns.length > 0) return { v: 'lost', from: view };
       return { v: partOf(guide, view).corners ? 'grip' : partOf(guide, view).prepare ? 'prepare' : 'goal', ...spotOf(view) };
     case 'place':
+      return { v: 'cases', ...spotOf(view), ...answered(view.path), turns: [] };
     case 'check':
       return { v: 'cases', ...spotOf(view), turns: [] };
     case 'move':
@@ -177,8 +224,8 @@ function back(guide: Guide, view: View): View {
         return { v: 'cases', ...spotOf(view), turns: view.turns.slice(0, -1) };
       if (view.index > 0 || view.rep > 0 || view.topTurn) return { v: 'lost', from: view };
       return caseOf(guide, view).place
-        ? { v: 'place', ...spotOf(view), caseId: view.caseId }
-        : { v: 'cases', ...spotOf(view), turns: view.turns.slice(0, -1) };
+        ? { v: 'place', ...spotOf(view), ...answered(view.path), caseId: view.caseId }
+        : { v: 'cases', ...spotOf(view), ...answered(view.path), turns: view.turns.slice(0, -1) };
     case 'undo':
       return { v: 'lost', from: view };
     case 'lost':
@@ -218,6 +265,10 @@ function nextView(guide: Guide, state: AppState, action: Action): View {
       return view.v === 'cases' ? { v: 'none', from: view } : view;
     case 'keepGoing':
       return withoutOverlay(view);
+    case 'up': {
+      const asking = withoutOverlay(view);
+      return asking.v === 'cases' ? questionBefore(asking) : asking;
+    }
     case 'undo':
       return canUndo(view) && view.v === 'lost' ? { ...(view.from as MoveView), v: 'undo' } : view;
     case 'goTo':
@@ -227,13 +278,22 @@ function nextView(guide: Guide, state: AppState, action: Action): View {
     case 'notFinished':
       return { v: 'broken', again: state.brokenOnce };
     case 'home':
+    case 'level':
       return { v: 'home' };
     case 'back':
       return back(guide, view);
   }
 }
 
+/** Un autre niveau : on range la position de celui-ci et on reprend celle de l'autre, depuis l'accueil. */
+function changeLevel(state: AppState, id: string): AppState {
+  const { level, resume, brokenOnce, others } = state;
+  const { [id]: mine = { resume: null, brokenOnce: false }, ...rest } = { ...others, [level]: { resume, brokenOnce } };
+  return { ...state, ...mine, level: id, others: rest, view: { v: 'home' }, justResumed: false };
+}
+
 export function reduce(guide: Guide, state: AppState, action: Action): AppState {
+  if (action.t === 'level') return changeLevel(state, action.id);
   const view = nextView(guide, state, action);
   const { resume } = state;
   // Arriver sur le but d'une étape, c'est d'abord regarder : la position en cours reste reprenable. Au milieu d'une
@@ -241,6 +301,7 @@ export function reduce(guide: Guide, state: AppState, action: Action): AppState 
   const advancing = action.t === 'next' || action.t === 'restart';
   const looking = view.v === 'goal' && resume !== null && !advancing;
   return {
+    ...state,
     view,
     resume: isWork(view) && !looking ? view : view.v === 'finished' && advancing ? null : resume,
     justResumed: action.t === 'resume' && isWork(view),

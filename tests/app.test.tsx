@@ -33,7 +33,7 @@ const ready: AppState = { ...initial, introSeen: true };
 const after = (...actions: Action[]) => actions.reduce((s, a) => reduce(beginner, s, a), ready);
 const open = (state: AppState = ready) => {
   let latest = state;
-  render(<App guide={beginner} initialState={state} onState={(s) => (latest = s)} />);
+  render(<App guides={[beginner]} initialState={state} onState={(s) => (latest = s)} />);
   return { view: () => latest.view };
 };
 /** Un appui posé, bien séparé du précédent. */
@@ -268,7 +268,7 @@ test('sur tous les écrans : un titre, des boutons nommés, aucune lettre de not
   expect(everyView.length).toBeGreaterThan(150);
   for (const view of everyView)
     for (const justResumed of [false, true]) {
-      render(<App guide={beginner} initialState={{ ...ready, view, resume: 'step' in view ? view : null, justResumed }} />);
+      render(<App guides={[beginner]} initialState={{ ...ready, view, resume: 'step' in view ? view : null, justResumed }} />);
       const where = JSON.stringify(view);
       expect(screen.getAllByRole('heading', { level: 1 }), where).toHaveLength(1);
       for (const button of screen.getAllByRole('button'))

@@ -55,13 +55,14 @@ function Screen({ guide, state, dispatch, once }: ScreenProps) {
 }
 
 interface Props {
-  guide: Guide;
+  guides: readonly Guide[];
   initialState?: AppState;
   onState?: (state: AppState) => void;
 }
 
-export function App({ guide, initialState = initial, onState }: Props) {
+export function App({ guides, initialState = initial, onState }: Props) {
   const [state, setState] = useState(initialState);
+  const guideOf = (s: AppState) => guides.find((g) => g.id === s.level) ?? guides[0]!;
   const lastTap = useRef(-Infinity);
   const root = useRef<HTMLDivElement>(null);
   const arrived = useRef(false);
@@ -72,7 +73,7 @@ export function App({ guide, initialState = initial, onState }: Props) {
     lastTap.current = now;
     run();
   }, []);
-  const dispatch = useCallback((action: Action) => once(() => setState((s) => reduce(guide, s, action))), [guide]);
+  const dispatch = useCallback((action: Action) => once(() => setState((s) => reduce(guideOf(s), s, action))), [guides]);
 
   useEffect(() => onState?.(state), [state]);
   useBackButton(canGoBack(state), () => dispatch({ t: 'back' }));
@@ -87,7 +88,7 @@ export function App({ guide, initialState = initial, onState }: Props) {
 
   return (
     <div ref={root}>
-      <Screen guide={guide} state={state} dispatch={dispatch} once={once} />
+      <Screen guide={guideOf(state)} state={state} dispatch={dispatch} once={once} />
     </div>
   );
 }

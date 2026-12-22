@@ -7,4 +7,6 @@ import { beginner } from './content/beginner';
 import { load, save } from './flow/storage';
 import './styles.css';
 
-render(<App guide={beginner} initialState={load(beginner)} onState={save} />, document.getElementById('app')!);
+const GUIDES = [beginner];
+
+render(<App guides={GUIDES} initialState={load(GUIDES)} onState={save} />, document.getElementById('app')!);

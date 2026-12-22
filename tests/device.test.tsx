@@ -20,7 +20,7 @@ const next: Action = { t: 'next' };
 const at = (step: number, part = 0) => run({ ...initial, introSeen: true }, { t: 'goTo', step, part });
 const reopen = (state: AppState) => {
   save(state);
-  return load(beginner);
+  return load([beginner]);
 };
 
 describe('progression', () => {
@@ -28,7 +28,7 @@ describe('progression', () => {
     const moving = run(at(3), next, { t: 'pick', id: 'dot' }, next, next);
     const opened = reopen(moving);
     expect(opened.view).toEqual({ v: 'home' });
-    render(<App guide={beginner} initialState={opened} />);
+    render(<App guides={[beginner]} initialState={opened} />);
     fireEvent.click(screen.getByRole('button', { name: 'Reprendre à l’étape 4' }));
     expect(screen.getByText('3 sur 6')).toBeTruthy();
     expect(screen.getByText(/Dernier mouvement fait/)).toBeTruthy();
@@ -84,16 +84,16 @@ describe('progression', () => {
     broken({ v: 'danse', step: 0, part: 0 }),
   ])('progression illisible %s : accueil normal', (text) => {
     localStorage.setItem(KEY, text);
-    const state = load(beginner);
+    const state = load([beginner]);
     expect(state.view).toEqual({ v: 'home' });
     expect(state.resume).toBeNull();
-    render(<App guide={beginner} initialState={state} />);
+    render(<App guides={[beginner]} initialState={state} />);
     expect(screen.getByRole('button', { name: 'Commencer' })).toBeTruthy();
   });
 
   test('une position illisible ne fait pas revoir l’introduction', () => {
     localStorage.setItem(KEY, broken({ v: 'move', step: 99 }));
-    expect(load(beginner).introSeen).toBe(true);
+    expect(load([beginner]).introSeen).toBe(true);
   });
 
   test('stockage interdit : l’application marche sans mémoire', () => {
@@ -101,8 +101,8 @@ describe('progression', () => {
       throw new DOMException('interdit', 'SecurityError');
     };
     const store = { getItem: forbidden, setItem: forbidden } as unknown as Storage;
-    expect(load(beginner, () => store)).toEqual(initial);
-    expect(load(beginner, forbidden)).toEqual(initial);
+    expect(load([beginner], () => store)).toEqual(initial);
+    expect(load([beginner], forbidden)).toEqual(initial);
     expect(() => save(at(3), () => store)).not.toThrow();
     expect(() => save(at(3), forbidden)).not.toThrow();
   });

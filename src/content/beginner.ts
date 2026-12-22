@@ -91,7 +91,19 @@ const done = (label: string, state: Cube, more: Partial<Case> = {}): Case => ({
 
 export const beginner: Guide = {
   id: 'beginner',
-  title: 'Guide débutant',
+  title: 'Débutant',
+  summary: 'Une méthode simple, un mouvement à la fois.',
+  gestures: parse("R R' U U' F F'"),
+  broken: {
+    first: [
+      'Le plus souvent, le cube a pivoté dans la main pendant la dernière étape. Ça arrive à tout le monde.',
+      'On reprend à l’étape 1. Tu connais déjà les gestes, ça ira plus vite.',
+    ],
+    again: [
+      'Si le cube n’a pas pivoté cette fois, il a sans doute été remonté à l’envers un jour. Aucune méthode ne peut alors le finir.',
+      'Démonte-le, remonte-le fini, puis mélange-le.',
+    ],
+  },
   steps: [
     {
       title: 'La croix blanche',

@@ -122,7 +122,7 @@ test('phrases des nouveaux gestes', () => {
 });
 
 test('aucune lettre de notation, et des apostrophes typographiques', () => {
-  const texts = allStrings(beginner, ['id', 'moves', 'state', 'angle', 'look', 'ground', 'free']);
+  const texts = allStrings(beginner, ['id', 'moves', 'state', 'angle', 'look', 'ground', 'free', 'gestures']);
   expect(texts.length).toBeGreaterThan(80);
   for (const text of texts) {
     expect(text).not.toMatch(NOTATION);

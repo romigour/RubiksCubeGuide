@@ -31,12 +31,29 @@ export interface Case {
   times: number;
   /** Ce cas termine la partie. */
   done?: true;
+  /** La formule termine la partie : on passe tout de suite à la vérification. */
+  ends?: true;
+  /** Le cube tenu comme au moment de le reconnaître, si la formule demande ensuite de le tenir autrement. */
+  seen?: Cube;
 }
 
 export interface Picture {
   state: Cube;
   look: Look;
 }
+
+/** Une carte qui ouvre une question plus précise. */
+export interface Group {
+  id: string;
+  label: string;
+  hint?: string;
+  picture: Picture;
+  question: string;
+  entries: readonly Entry[];
+}
+
+/** Une carte : un cas, cité par son id, ou une autre question. */
+export type Entry = string | Group;
 
 export interface Part {
   id: string;
@@ -47,7 +64,10 @@ export interface Part {
   prepare?: { text: readonly string[]; search?: true } & Picture;
   question: string;
   look: Look;
+  /** Tous les cas de la partie. */
   cases: readonly Case[];
+  /** Les cartes de la première question, quand il y a trop de cas pour une seule. */
+  entries?: readonly Entry[];
   /** Ce que l'élève peut tourner librement avant de choisir un cas. */
   free: readonly ('pivot' | 'top')[];
   check: { text: string } & Picture;
@@ -76,7 +96,14 @@ export interface Landmark {
 
 export interface Guide {
   id: string;
+  /** Le nom du niveau. */
   title: string;
+  /** Une phrase, à l'accueil. */
+  summary: string;
+  /** Les gestes montrés dans les bases. */
+  gestures: readonly Move[];
+  /** Que dire quand le cube n'est pas fini : la cause fréquente, puis si ça se reproduit. */
+  broken: { first: readonly string[]; again: readonly string[] };
   steps: readonly Step[];
   landmarks: readonly Landmark[];
 }
