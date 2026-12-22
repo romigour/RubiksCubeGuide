@@ -158,6 +158,13 @@ h2 {
   width: calc(100% - 32px);
   height: calc(100% - 16px);
 }
+/* Des cases jaunes sur les côtés se perdraient dans le fond jaune */
+.sheet .drawing {
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 24px;
+  background: #fff;
+}
 .stage canvas.waiting {
   visibility: hidden;
 }
@@ -285,6 +292,10 @@ h2 {
   right: 5px;
   bottom: 0;
   font-size: 1rem;
+}
+.picto-twice.on-left {
+  right: auto;
+  left: 5px;
 }
 .picto-now {
   background: var(--blue);

@@ -226,6 +226,11 @@ test('expert : 4 étapes, 41 cas de paires, 57 faces jaunes et 21 derniers étag
   for (const step of [1, 2, 3]) expect(new Set(played(step).map((c) => spun(c.state))).size).toBe(played(step).length);
 });
 
+test('expert : quand la question ne porte que sur le dessus, les dessins ne montrent pas les côtés', () => {
+  const groups = expert.steps[2]!.parts[0]!.entries!.flatMap((e) => (typeof e === 'string' ? [] : [e, ...e.entries]));
+  for (const g of groups) if (typeof g !== 'string') expect(g.picture.look, g.id).toBe('top');
+});
+
 test('expert : dans une même question, tous les dessins se tiennent pareil', () => {
   const [, , face, last] = expert.steps.map((s) => s.parts[0]!);
   for (const [part, check] of [[face!, ['shape-line', 'shape-angle']], [last!, ['lights-one', 'lights-none']]] as const)

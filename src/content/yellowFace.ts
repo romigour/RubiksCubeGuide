@@ -112,7 +112,7 @@ const HALF_TURN = `${LOOK_AGAIN} Si rien ne va, fais-le pivoter d’un demi-tour
 function shelf(id: string, label: string, question: string, cases: readonly Case[]): { group: Group; cases: Case[] } {
   const named = numbered(cases);
   return {
-    group: { id, label, picture: { state: shown(named[0]!), look: 'topBand' }, question, entries: named.map((c) => c.id) },
+    group: { id, label, picture: { state: shown(named[0]!), look: 'top' }, question, entries: named.map((c) => c.id) },
     cases: named,
   };
 }

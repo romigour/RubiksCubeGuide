@@ -53,7 +53,7 @@ export function Explain({ guide, view, dispatch }: Props) {
   const { title, text, notes = [], picture, button } = sheetFor(part, view);
   return (
     <Frame ground={part.ground} title={stepTitle(guide, view)} dispatch={dispatch}>
-      <div class="scene">
+      <div class={picture.look === 'topBand' ? 'scene sheet' : 'scene'}>
         <CubeDrawing cube={picture.state} look={picture.look} label="Le cube attendu" />
       </div>
       <main class="panel">

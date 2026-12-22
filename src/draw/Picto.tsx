@@ -41,7 +41,7 @@ export function Picto({ move, status }: { move: Move; status: Status }) {
           <path d={head} />
         </g>
       </svg>
-      {move.endsWith('2') && <b class="picto-twice">×2</b>}
+      {move.endsWith('2') && <b class={/^[Rr]/.test(move) ? 'picto-twice on-left' : 'picto-twice'}>×2</b>}
     </span>
   );
 }

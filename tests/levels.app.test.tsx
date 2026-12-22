@@ -85,6 +85,8 @@ test('expert, face jaune : trois questions, la réponse rappelée, puis pivoter 
   tap(`Dessin ${rank + 1}`);
   expect(heading()).toBe('Place ton cube');
   expect(screen.getByText(/Fais pivoter tout le cube/)).toBeTruthy();
+  // du jaune sur les côtés, sur un fond jaune : il faut une carte blanche dessous
+  expect(document.querySelector('.ground-yellow .scene.sheet svg')).toBeTruthy();
   tap('C’est prêt');
   for (let i = 0; i < 18 && screen.queryByRole('button', { name: 'C’est fait !' }); i++) tap('C’est fait !');
   expect(heading()).toBe('Vérifie');

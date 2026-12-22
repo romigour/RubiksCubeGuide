@@ -80,6 +80,16 @@ test('chaque pictogramme se nomme et se touche', () => {
   expect(onShow).toHaveBeenCalledWith(3);
 });
 
+test('le ×2 se met du côté que la flèche laisse libre', () => {
+  const left = (move: Move) => {
+    const { container, unmount } = render(<Picto move={move} status="todo" />);
+    const found = container.querySelector('.picto-twice')!.classList.contains('on-left');
+    unmount();
+    return found;
+  };
+  expect((['R2', 'r2', 'L2', 'l2', 'M2', 'U2'] as const).map(left)).toEqual([true, true, false, false, false, false]);
+});
+
 test('un demi-tour est marqué ×2, un quart de tour non', () => {
   expect(render(<Picto move="U2" status="todo" />).container.textContent).toBe('×2');
   cleanup();
